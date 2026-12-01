@@ -1,0 +1,1488 @@
+I've reviewed all 6 pages of your handwritten PDF. Your idea is much more than a simple To-Do List. It is a **Personal Life Management and Productivity System** that connects daily planning, weekly progress, monthly goals, financial tracking, habits, focus sessions, and personal reflection.
+
+I would design this as a complete application rather than a collection of disconnected planner pages.
+
+The most important design decision is that all three planning levels must be connected:
+
+# **Personal Life Management System**
+
+CORE APPLICATION STRUCTURE
+
+**MONTHLY PLANNER**
+
+Long-term goals · Calendar · Monthly finances · Reflection
+
+**WEEKLY PLANNER**
+
+Weekly goals · Habits · Mood · Productivity · Weekly finances
+
+**DAILY PLANNER**
+
+Tasks · Energy matrix · Study · Self-care · Commitments · Expenses
+
+**PROGRESS & INSIGHTS**
+
+Automatic calculations · Trends · Carryovers · Reports
+
+The central principle should be:
+
+**Enter information once, calculate it automatically, and reflect it at the daily, weekly, and monthly levels.**
+
+I'll separate what you originally specified in your PDF from additional features and technical decisions needed to make the application complete.
+
+# **1. Complete project scope**
+
+## **A. Features from your original design**
+
+| Module          | Original requirements                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| Daily planner   | Date, day selection, task matrix, study hours, skincare, thoughts, carryovers, commitments |
+| Expense tracker | Amount, tag, comment, money given, money taken, debt and loan tracking                     |
+| Pomodoro        | Configurable focus time, short break and long break                                        |
+| Vocabulary      | 5 words, meanings, synonyms and antonyms                                                   |
+| Weekly planner  | Habit tracker, weekly focus, reflection, expenses, productivity and mood                   |
+| Monthly planner | Calendar, weekly goals, monthly expenses, reflections and life ratings                     |
+| Navigation      | Year selection, month selection, weekly and daily page navigation                          |
+
+These are preserved from your six-page design.&#x20;
+
+ui for todo and planner.pdf
+
+
+
+## **B. Features that need to be added**
+
+These are important gaps in the original design:
+
+1. Task creation, editing, deletion and completion.
+2. Task priorities, deadlines and estimated durations.
+3. Automatic daily-to-weekly and weekly-to-monthly aggregation.
+4. A proper carryover system for incomplete tasks.
+5. Expense history and transaction editing.
+6. Correct separation of expenses, income, lending, borrowing and debt repayment.
+7. Habit creation and customizable tracking frequency.
+8. Historical data and previous-week/month comparisons.
+9. Automatic productivity calculations.
+10. Data validation, backups, authentication and privacy.
+11. Responsive design for desktop and mobile.
+12. Dashboard with useful summaries and visual analytics.
+
+# **2. Recommended application architecture**
+
+I recommend a modular full-stack architecture.
+
+For the first version, avoid microservices. This is a personal productivity application, so a modular monolith is easier to build, test, maintain and deploy.
+
+## **Technology stack**
+
+[Next.js Logo Vector Free Download | Logowik](https://images.openai.com/static-rsc-4/mUgR9EQlKOc0ZIpOnhYZhazJ_YVofBYxjwNAr2HRG48-5wFR7xu-bUB-hKVXhSf_lZgjCMNUuw8TQiIDYJEFKZScc0e7fU_GLJLrhPVR5FPYMjNMTFDySkF2UEyM8_bIHu6rKHeNhicN21gYi0dN-xuySfa7tZTocg14sJoQVMo?purpose=inline)
+
+**Frontend — Next.js + TypeScript**
+
+Responsive UI, routing, reusable components and dashboard
+
+[FastAPI Training online | Certification Course](https://images.openai.com/static-rsc-4/3oqMqrp7oPRSriMt9xXVBHZHsPei8fEWuA-8L4K7XuJ6mr_sRjvu-9xG8XhwQ6Cxii8kMDYBf2IPpic0w9lsd_WWzuUoqZsnVObn85H1cUBOsBkrUM-hiHgqvF7zNkL7ioxWOvl6qzqnTZgxAN23QuSS09nFm6DaRwaX6wcibpI?purpose=inline)
+
+**Backend — FastAPI (Python)**
+
+Business logic, APIs, calculations and validation
+
+[Homepage | DAO Systems Latino América](https://images.openai.com/static-rsc-4/S5rfUWpdahNrwuWj5WLrEglYfYQvGIihldTZtMXN3rhPAz_mzayK7AxRC9-_byOkD6dL65Y3EHx7iVS75PihiX34gaj0l8Dg2MOftoc5qTVT_Yie_nrO0ZAKPUEmmZ0hNjxtiqFUvnpqbHXBoJrQDmWvrpzzPSZUtb2UU8KpMPw?purpose=inline)
+
+**Database — PostgreSQL**
+
+Persistent storage, relational data and historical records
+
+[SqlAlchemy Logo PNG Vector (SVG) Free Download](https://images.openai.com/static-rsc-4/ug9T8UXhR8IvXZ7n46_aR-unEJ0Pt_htwUQlitOMLijOpJ_Y-xB7AFmmUPpapEJGDXzwQ0YD6xwZr5DQRmXXdJfFYN8a9sVw2QJoaScu7VoR9XNln_4p3oJ5mL0NLW3rbkxIJn8G6qdOY8l2ERv8q6YVm84TzuRNrYdyIasGUVg?purpose=inline)
+
+**ORM — SQLAlchemy + Alembic**
+
+Database operations and schema migrations
+
+[Tailwind CSS Logo PNG Vector (SVG) Free Download](https://images.openai.com/static-rsc-4/hCunqWZtSTQOp6kyRy6etYyXPd4hgXgCzyX8xJ4lU5Afpi5X5R1-IRiOZnp4l7GyJ7cfpvqnsgI1Enss4MD3W12uAfvVfaNzZix938uaP-BA39hy-D_Y-glDNRx_NI09r3_Uhr1FI5ooexE7ImJgRF7zHMNC14HvZapPIE6qTkI?purpose=inline)
+
+**Styling — Tailwind CSS**
+
+Consistent responsive design system
+
+[Charting and Graphing in React with Recharts | by Onyeije Precious | StackAnatomy | Medium](https://images.openai.com/static-rsc-4/aKXXDCU3qvPBZ2o_J1hD97NXDP68omBRwhhuFixQ5Q9DVt-SoqN4IOWUNTJgDggguMZOxCv02HgJwxlj2UalkWJ3NxhptdDyjb0wRKtMVm24zxHWlCbEtNfUDBBxD-mg1ZaNm9-MC3K6H0mv9mW6KzmDTKNMczJUARdWod1J8RE?purpose=inline)
+
+**Charts — Recharts**
+
+Habit, productivity, expense and mood charts
+
+[Learn How to Develop, Deploy, and Run Your Application with Docker | by Neeraj Kushwaha | Medium](https://images.openai.com/static-rsc-4/vpeCahKUt8HLTzNJcfyZuraqvPe4DYkQcZ6H_bYFxktcjGE9IzKNCy_2wzufjFg1CV4gCPUSKqyNqOP1LsjwqsGi_Ptm9bXovNu4KVQgDh00UrSckl0PXpeQz3Fy185kJss3Wgjsqi7965WWyoiWi3LAsk2u_qRKHUOJ4rIUl0s?purpose=inline)
+
+**Deployment — Docker**
+
+Consistent development and production environments
+
+Additional tools:
+
+- Authentication: JWT with secure HTTP-only cookies.
+- API validation: Pydantic.
+- Backend testing: Pytest.
+- Frontend testing: Vitest and Playwright.
+- Version control and CI/CD: GitHub and GitHub Actions.
+- Optional later: Redis for caching and background jobs.
+
+**Why this stack?** It keeps the frontend and backend separate, gives you Python for business logic, and provides a relational database that suits the connections between daily, weekly and monthly records.
+
+## **3. High-level system architecture**
+
+This is how the complete application should work internally.
+
+\#chatgpt-mermaid-\_r_fc\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(40, 21, 93);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_fc\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_fc\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_fc\_ .error-icon{fill:rgba(255, 255, 255, 0.96);}#chatgpt-mermaid-\_r_fc\_ .error-text{fill:rgb(40, 21, 93);stroke:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_fc\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_fc\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_fc\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_fc\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_fc\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_fc\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_fc\_ .marker{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_fc\_ .marker.cross{stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_fc\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_fc\_ p{margin:0;}#chatgpt-mermaid-\_r_fc\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_fc\_ .cluster-label text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_fc\_ .cluster-label span{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_fc\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_fc\_ .label text,#chatgpt-mermaid-\_r_fc\_ span{fill:rgb(40, 21, 93);color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_fc\_ .node rect,#chatgpt-mermaid-\_r_fc\_ .node circle,#chatgpt-mermaid-\_r_fc\_ .node ellipse,#chatgpt-mermaid-\_r_fc\_ .node polygon,#chatgpt-mermaid-\_r_fc\_ .node path{fill:rgb(253, 235, 243);stroke:rgb(246, 142, 188);stroke-width:1px;}#chatgpt-mermaid-\_r_fc\_ .rough-node .label text,#chatgpt-mermaid-\_r_fc\_ .node .label text,#chatgpt-mermaid-\_r_fc\_ .image-shape .label,#chatgpt-mermaid-\_r_fc\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_fc\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_fc\_ .rough-node .label,#chatgpt-mermaid-\_r_fc\_ .node .label,#chatgpt-mermaid-\_r_fc\_ .image-shape .label,#chatgpt-mermaid-\_r_fc\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_fc\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_fc\_ .root .anchor path{fill:rgba(40, 21, 93, 0.494)!important;stroke-width:0;stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_fc\_ .arrowheadPath{fill:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_fc\_ .edgePath .path{stroke:rgba(40, 21, 93, 0.494);stroke-width:1px;}#chatgpt-mermaid-\_r_fc\_ .flowchart-link{stroke:rgba(40, 21, 93, 0.494);fill:none;}#chatgpt-mermaid-\_r_fc\_ .edgeLabel{background-color:rgb(255, 255, 255);text-align:center;}#chatgpt-mermaid-\_r_fc\_ .edgeLabel p{background-color:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_fc\_ .edgeLabel rect{opacity:0.5;background-color:rgb(255, 255, 255);fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_fc\_ .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#chatgpt-mermaid-\_r_fc\_ .cluster rect{fill:rgba(255, 255, 255, 0.96);stroke:rgba(40, 21, 93, 0.08);stroke-width:1px;}#chatgpt-mermaid-\_r_fc\_ .cluster text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_fc\_ .cluster span{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_fc\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgba(255, 255, 255, 0.96);border:1px solid rgba(40, 21, 93, 0.08);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_fc\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_fc\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_fc\_ .icon-shape,#chatgpt-mermaid-\_r_fc\_ .image-shape{background-color:rgb(255, 255, 255);text-align:center;}#chatgpt-mermaid-\_r_fc\_ .icon-shape p,#chatgpt-mermaid-\_r_fc\_ .image-shape p{background-color:rgb(255, 255, 255);padding:2px;}#chatgpt-mermaid-\_r_fc\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_fc\_ .image-shape .label rect{opacity:0.5;background-color:rgb(255, 255, 255);fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_fc\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_fc\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_fc\_ .node .neo-node{stroke:rgb(246, 142, 188);}#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_fc\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_fc\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].node .neo-line path{stroke:rgb(246, 142, 188);filter:none;}#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_fc\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_fc\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_fc\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_fc\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_fc\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(150, 60, 103);}#chatgpt-mermaid-\_r_fc\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(150, 60, 103);}#chatgpt-mermaid-\_r_fc\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_fc\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_fc\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(255, 244, 249);stroke:rgb(229, 209, 219);stroke-width:1px;}#chatgpt-mermaid-\_r_fc\_ .node rect,#chatgpt-mermaid-\_r_fc\_ .node circle,#chatgpt-mermaid-\_r_fc\_ .node ellipse,#chatgpt-mermaid-\_r_fc\_ .node polygon,#chatgpt-mermaid-\_r_fc\_ .node path{fill:rgb(255, 232, 243);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_fc\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_fc\_ .mermaid-decision .label-container{fill:rgb(255, 244, 249);stroke:rgb(229, 209, 219);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_fc\_ .edgePaths .flowchart-link{stroke:rgba(40, 21, 93, 0.494);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_fc\_ .marker{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_fc\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}Application ModulesBusiness Logic LayerTask ManagementHabit ManagementFinance & DebtPomodoro EngineVocabularyReflection & MoodPlanning & AggregationUserNext.js FrontendAuthentication & SessionFastAPI REST APIValidation LayerPostgreSQL DatabaseAnalytics & Calculation EngineDashboard & Reports
+
+### **Architecture layers**
+
+| Layer          | Responsibility                                         |
+| -------------- | ------------------------------------------------------ |
+| Presentation   | Screens, forms, calendars, charts                      |
+| API            | Receives requests and returns responses                |
+| Validation     | Checks dates, amounts, required fields and input types |
+| Business logic | Applies task, finance, habit and planning rules        |
+| Aggregation    | Calculates daily, weekly and monthly statistics        |
+| Database       | Stores permanent user information                      |
+| Analytics      | Generates trends, comparisons and reports              |
+
+### **Important architectural rule**
+
+The frontend should never independently calculate financial totals or weekly productivity.
+
+For example, when a user completes a task:
+
+1. Frontend sends the task update.
+2. Backend validates the request.
+3. Backend updates the task.
+4. Aggregation logic updates the relevant statistics.
+5. The updated information is returned to the frontend.
+
+This prevents different screens from showing different totals.
+
+# **4. Complete application modules and functional requirements**
+
+## **Module 1 — Home / Main dashboard**
+
+This should be the landing page after login.
+
+[NovaNest — AI-Powered Life Management Dashboard UI by Ava Anderson on Dribbble](https://images.openai.com/static-rsc-4/BYN6z9ZGpKXE9P1UjgozXbZ_tQ7pxstY_Eu45alNd8fTqT5T3eN7TqvcamOIlC17PKGiAKLGbckBthjF6u7iCl7HhZ19rEHoaFt6ayvTr5xLKszSFJp1Ww4gttRzq0RAbx6ZCEnuzi-emIj4ZCiYMu1XF51KDnwNniySG9UDElY?purpose=inline)
+
+[dribbble.com](https://dribbble.com/shots/27769235-NovaNest-AI-Powered-Life-Management-Dashboard-UI?utm_source=chatgpt.com)
+
+**Dashboard sections:**
+
+- Today's date and greeting.
+- Today's completed tasks / total tasks.
+- Study hours.
+- Habit completion percentage.
+- Today's expenses.
+- Current Pomodoro session.
+- Upcoming commitments.
+- Weekly productivity.
+- Quick navigation to daily, weekly and monthly planners.
+
+Recommended quick actions:
+
+- Add task
+- Add expense
+- Start focus session
+- Record mood
+- Open today's planner
+
+## **Module 2 — Daily planner**
+
+This is the main working screen.
+
+[Strides Daily Planner by Iwalola Atitebi on Dribbble](https://images.openai.com/static-rsc-4/i2N5v5EdwykyK9N4ndTJyWuseVl-Y3dqiejhx8vL2nyqnm7nfjnYPfz4cxcxrMM4UiNEgcyLZlL8wYHwb14NoTOqEOdzX6UqkSdWdTa3cR3qNt1hJPMHRZJYzYkvmIW8bll2TxalJMlexUG81-bew4cPK237uCwDlPu4hmI8CHc?purpose=inline)
+
+[dribbble.com](https://dribbble.com/shots/25719445-Strides-Daily-Planner?utm_source=chatgpt.com)
+
+### **2.1 Date and navigation**
+
+- Select a date.
+- Show the weekday automatically.
+- Previous-day and next-day navigation.
+- Date picker.
+- Highlight the current date.
+
+### **2.2 Task management**
+
+Each task should have:
+
+| Field           | Purpose                                    |
+| --------------- | ------------------------------------------ |
+| Task title      | What needs to be done                      |
+| Description     | Additional information                     |
+| Priority        | Low, medium, high                          |
+| Estimated time  | Expected duration                          |
+| Energy required | Low or high                                |
+| Status          | Pending, in progress, completed, cancelled |
+| Due date        | When it must be completed                  |
+| Category        | Study, work, personal, etc.                |
+| Completion time | Actual completion record                   |
+
+### **2.3 Time and energy matrix**
+
+Your original sketch uses four quadrants based on time and energy.
+
+I would preserve this idea and make its meaning explicit.
+
+## **Task allocation matrix**
+
+Horizontal axis: estimated time. Vertical axis: energy required.
+
+Low time · High energy
+
+**Quick, demanding tasks**
+
+Short problem-solving, quick revision, difficult emails
+
+High time · High energy
+
+**Deep work**
+
+DSA practice, project development, learning complex topics
+
+Low time · Low energy
+
+**Small, easy tasks**
+
+Organizing notes, simple chores, quick planning
+
+High time · Low energy
+
+**Long, lighter tasks**
+
+Reading, routine documentation, organizing files
+
+The backend should classify tasks using:
+
+- `estimated_duration_minutes`
+- `energy_level`
+
+The user should also be able to manually change a task's quadrant.
+
+### **2.4 Study-hours tracker**
+
+Use individual study sessions rather than only a row of circles.
+
+Fields:
+
+- Subject
+- Start time
+- End time
+- Duration
+- Notes
+- Linked task (optional)
+
+Calculate:
+
+\\[ \text{Study Hours} = \frac{\sum \text{Session Minutes}}{60} \\]
+
+The circles in your original sketch can remain as visual progress indicators.
+
+### **2.5 Self-care tracker**
+
+Your original skincare checklist is retained, including:
+
+- Glycolic acid
+- Moisturizer
+- Eye cream
+- Body lotion
+- Lip care
+- Hair oil
+- Japakusum
+- Other customizable routines
+
+Add:
+
+- Custom checklist items.
+- Morning/evening grouping.
+- Daily completion status.
+- Optional reminders.
+- Ability to skip a routine without marking it completed.
+
+The same system should support any personal routine, not only skincare.
+
+### **2.6 Thoughts for the day**
+
+A free-text journal entry with:
+
+- Today's thoughts
+- Important events
+- Things to remember
+- Optional tags
+
+Save drafts automatically.
+
+### **2.7 Carryovers**
+
+This is an important feature.
+
+If a task is not completed:
+
+1. It remains incomplete on its original date.
+2. At the next day's planning stage, the user can carry it forward.
+3. The new task instance or scheduled date is linked to the original task.
+4. The original completion history is preserved.
+
+Do not automatically copy every incomplete task forever. Ask the user whether to carry it over, reschedule it or archive it.
+
+### **2.8 Commitments**
+
+A separate section for appointments and obligations.
+
+Fields:
+
+- Commitment name
+- Date
+- Start and end time
+- Location (optional)
+- Notes
+- Reminder
+- Status
+
+Keep commitments separate from ordinary tasks because they have fixed times.
+
+## **Module 3 — Expense and debt management**
+
+This module needs the most careful design because the original sketch mixes several financial concepts.
+
+Your design includes amount, tag, comment, money given, money taken, debt and loans. It also specifies that debt repayment should not be counted as a new expense. That is an important rule to preserve.
+
+### **3.1 Transaction types**
+
+Use five transaction types:
+
+| Type           | Meaning                             | Effect                   |
+| -------------- | ----------------------------------- | ------------------------ |
+| Income         | Money received as earnings          | Increases cash           |
+| Expense        | Money spent                         | Decreases cash           |
+| Lending        | Money given to someone              | Creates receivable       |
+| Borrowing      | Money received as a loan            | Creates payable          |
+| Debt repayment | Money paid towards an existing loan | Reduces cash and payable |
+
+Also support repayment received for lending.
+
+### **3.2 Expense categories**
+
+Predefined categories from your sketch:
+
+- Food
+- Clothes
+- Body and hair care
+- Medicines
+- Subscriptions
+- Transport
+- Study
+- Miscellaneous
+
+Additional categories can be created by the user.
+
+### **3.3 Transaction form**
+
+Every transaction should contain:
+
+- Amount
+- Transaction type
+- Category/tag
+- Date
+- Comment
+- Person involved (where applicable)
+- Related debt/loan (where applicable)
+
+### **3.4 Correct financial calculations**
+
+Do not simply add all incoming money to income. Borrowing and money returned from lending are not earnings.
+
+Let:
+
+- \\(I\\) = actual income
+- \\(E\\) = actual expenses
+- \\(L\\) = money lent
+- \\(B\\) = money borrowed
+- \\(R_L\\) = money recovered from lending
+- \\(R_B\\) = loan repayments made
+
+Your cash movement is:
+
+\\[ \text{Net Cash Flow} = I+B+R_L-E-L-R_B \\]
+
+Your actual spending is:
+
+\\[ \text{Total Spent} = \sum E \\]
+
+Your outstanding receivable is:
+
+\\[ \text{Money Others Owe You} = L-R_L \\]
+
+Your outstanding payable is:
+
+\\[ \text{Money You Owe Others} = B-R_B \\]
+
+For partial repayments, track each repayment separately and ensure the total never exceeds the outstanding amount.
+
+**Example**
+
+Suppose:
+
+- Income = ₹10,000
+- Expenses = ₹3,000
+- You lend a friend ₹1,000
+- You borrow ₹2,000
+- You repay ₹500
+
+Then:
+
+| Metric                        | Value   |
+| ----------------------------- | ------- |
+| Total income                  | ₹10,000 |
+| Actual expenses               | ₹3,000  |
+| Outstanding money owed to you | ₹1,000  |
+| Outstanding money you owe     | ₹1,500  |
+| Net cash movement             | ₹7,500  |
+
+The ₹500 loan repayment must not be counted again as a normal expense.
+
+### **3.5 Before-debt and current-debt tracking**
+
+Your sketch also mentions tracking previous debt.
+
+Create opening balances for each person or loan:
+
+- Opening amount owed
+- Amount borrowed during the period
+- Amount repaid during the period
+- Closing amount owed
+
+\\[ \text{Closing Debt} = \text{Opening Debt}+\text{New Borrowing}-\text{Repayments} \\]
+
+Never mix opening debt with current-period spending.
+
+### **3.6 Financial dashboards**
+
+Daily:
+
+- Total expenses today
+- Income today
+- Money lent/borrowed
+- Outstanding debt
+
+Weekly:
+
+- Spending by category
+- Total actual expenses
+- Income
+- Net cash movement
+- Debt changes
+- Comparison with previous week
+
+Monthly:
+
+- Total income
+- Total expenses
+- Category breakdown
+- Outstanding receivables and payables
+- Monthly cash movement
+- Comparison with previous month
+
+## **Module 4 — Pomodoro focus tracker**
+
+Your original design supports configurable focus durations, short breaks and long breaks.
+
+Retain these presets:
+
+| Type        | Presets                    |
+| ----------- | -------------------------- |
+| Focus       | 25, 30, 40, 45, 50 minutes |
+| Short break | 5, 10, 15, 20, 25 minutes  |
+| Long break  | 15, 20, 25, 30, 35 minutes |
+
+### **Session lifecycle**
+
+\#chatgpt-mermaid-\_r_ga\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(40, 21, 93);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_ga\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_ga\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_ga\_ .error-icon{fill:rgba(255, 255, 255, 0.96);}#chatgpt-mermaid-\_r_ga\_ .error-text{fill:rgb(40, 21, 93);stroke:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ga\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_ga\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_ga\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_ga\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_ga\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_ga\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_ga\_ .marker{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_ga\_ .marker.cross{stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_ga\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_ga\_ p{margin:0;}#chatgpt-mermaid-\_r_ga\_ defs [id$="-barbEnd"]{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_ga\_ g.stateGroup text{fill:rgb(246, 142, 188);stroke:none;font-size:10px;}#chatgpt-mermaid-\_r_ga\_ g.stateGroup text{fill:rgb(40, 21, 93);stroke:none;font-size:10px;}#chatgpt-mermaid-\_r_ga\_ g.stateGroup .state-title{font-weight:bolder;fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ga\_ g.stateGroup rect{fill:rgb(253, 235, 243);stroke:rgb(246, 142, 188);}#chatgpt-mermaid-\_r_ga\_ g.stateGroup line{stroke:rgba(40, 21, 93, 0.494);stroke-width:1;}#chatgpt-mermaid-\_r_ga\_ .transition{stroke:rgba(40, 21, 93, 0.494);stroke-width:1;fill:none;}#chatgpt-mermaid-\_r_ga\_ .stateGroup .composit{fill:transparent;border-bottom:1px;}#chatgpt-mermaid-\_r_ga\_ .stateGroup .alt-composit{fill:#e0e0e0;border-bottom:1px;}#chatgpt-mermaid-\_r_ga\_ .state-note{stroke:rgb(83, 154, 248);fill:rgba(255, 255, 255, 0.96);}#chatgpt-mermaid-\_r_ga\_ .state-note text{fill:rgb(40, 21, 93);stroke:none;font-size:10px;}#chatgpt-mermaid-\_r_ga\_ .stateLabel .box{stroke:none;stroke-width:0;fill:rgb(253, 235, 243);opacity:0.5;}#chatgpt-mermaid-\_r_ga\_ .edgeLabel .label rect{fill:rgb(253, 235, 243);opacity:0.5;}#chatgpt-mermaid-\_r_ga\_ .edgeLabel{background-color:rgb(255, 255, 255);text-align:center;}#chatgpt-mermaid-\_r_ga\_ .edgeLabel p{background-color:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_ga\_ .edgeLabel rect{opacity:0.5;background-color:rgb(255, 255, 255);fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_ga\_ .edgeLabel .label text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ga\_ .label div .edgeLabel{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ga\_ .stateLabel text{fill:rgb(40, 21, 93);font-size:10px;font-weight:bold;}#chatgpt-mermaid-\_r_ga\_ .node circle.state-start{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_ga\_ .node .fork-join{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_ga\_ .node circle.state-end{fill:rgb(246, 142, 188);stroke:transparent;stroke-width:1.5;}#chatgpt-mermaid-\_r_ga\_ .end-state-inner{fill:transparent;stroke-width:1.5;}#chatgpt-mermaid-\_r_ga\_ .node rect{fill:rgb(253, 235, 243);stroke:rgb(246, 142, 188);stroke-width:1px;}#chatgpt-mermaid-\_r_ga\_ .node polygon{fill:rgb(253, 235, 243);stroke:rgb(246, 142, 188);stroke-width:1px;}#chatgpt-mermaid-\_r_ga\_ [id$="-barbEnd"]{fill:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_ga\_ .statediagram-cluster rect{fill:rgb(253, 235, 243);stroke:rgb(246, 142, 188);stroke-width:1px;}#chatgpt-mermaid-\_r_ga\_ .cluster-label,#chatgpt-mermaid-\_r_ga\_ .nodeLabel{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ga\_ .statediagram-cluster rect.outer{rx:5px;ry:5px;}#chatgpt-mermaid-\_r_ga\_ .statediagram-state .divider{stroke:rgb(246, 142, 188);}#chatgpt-mermaid-\_r_ga\_ .statediagram-state .title-state{rx:5px;ry:5px;}#chatgpt-mermaid-\_r_ga\_ .statediagram-cluster.statediagram-cluster .inner{fill:transparent;}#chatgpt-mermaid-\_r_ga\_ .statediagram-cluster.statediagram-cluster-alt .inner{fill:rgba(255, 255, 255, 0.96);}#chatgpt-mermaid-\_r_ga\_ .statediagram-cluster .inner{rx:0;ry:0;}#chatgpt-mermaid-\_r_ga\_ .statediagram-state rect.basic{rx:5px;ry:5px;}#chatgpt-mermaid-\_r_ga\_ .statediagram-state rect.divider{stroke-dasharray:10,10;fill:rgba(255, 255, 255, 0.96);}#chatgpt-mermaid-\_r_ga\_ .note-edge{stroke-dasharray:5;}#chatgpt-mermaid-\_r_ga\_ .statediagram-note rect{fill:rgba(255, 255, 255, 0.96);stroke:rgb(83, 154, 248);stroke-width:1px;rx:0;ry:0;}#chatgpt-mermaid-\_r_ga\_ .statediagram-note rect{fill:rgba(255, 255, 255, 0.96);stroke:rgb(83, 154, 248);stroke-width:1px;rx:0;ry:0;}#chatgpt-mermaid-\_r_ga\_ .statediagram-note text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ga\_ .statediagram-note .nodeLabel{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ga\_ .statediagram .edgeLabel{color:red;}#chatgpt-mermaid-\_r_ga\_ [id$="-dependencyStart"],#chatgpt-mermaid-\_r_ga\_ [id$="-dependencyEnd"]{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);stroke-width:1;}#chatgpt-mermaid-\_r_ga\_ .statediagramTitleText{text-anchor:middle;font-size:18px;fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].statediagram-cluster rect{fill:rgb(253, 235, 243);stroke:url(#chatgpt-mermaid-\_r_ga\_-gradient);stroke-width:1;}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].statediagram-cluster rect.outer{rx:5px;ry:5px;filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ga\_ .node .neo-node{stroke:rgb(246, 142, 188);}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_ga\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_ga\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].node .neo-line path{stroke:rgb(246, 142, 188);filter:none;}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_ga\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_ga\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ga\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_ga\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ga\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}IdleFocusPausedShortBreakLongBreakStart focusPauseResumeFocus completedLong-cycle completedBreak completedBreak completedStop sessionStop sessionStop session
+
+Additional requirements:
+
+- Start, pause, resume and reset.
+- Countdown display.
+- Browser notifications with permission.
+- Session history.
+- Link focus sessions to tasks.
+- Calculate actual focused minutes.
+- Track completed focus cycles.
+
+**Technical detail:** Do not depend on a JavaScript interval running continuously. Store the session start time and target end time, and calculate the remaining time from the system clock. This makes the timer more reliable if the user switches tabs or refreshes the page.
+
+## **Module 5 — Vocabulary tracker**
+
+Your design specifies five words, each with a meaning, synonym and antonym.
+
+I recommend the following structure:
+
+| Field        | Description             |
+| ------------ | ----------------------- |
+| Word         | New vocabulary          |
+| Meaning      | Definition              |
+| Synonyms     | Similar words           |
+| Antonyms     | Opposite words          |
+| Example      | Sentence using the word |
+| Date learned | Date of entry           |
+
+Add:
+
+- Daily five-word target.
+- Search vocabulary.
+- Review previously learned words.
+- Mark as remembered / needs revision.
+- Weekly and monthly word counts.
+
+The review system should not force a daily target if the user has not configured one.
+
+## **Module 6 — Weekly planner**
+
+Your third PDF page defines the weekly dashboard.
+
+[ADHD Digital Planner 2026 — Interactive HTML Productivity Planner with Habit Tracker, Mood & Goal Log & Priority Matrix | No App Needed](https://images.openai.com/static-rsc-4/rRIujBPTqxa43WRzbQ3Qy0zSkSlI74RXe8Kgdd6XZw2FB-QrPpMGscbSXpKhIWJYhUQRHOPT8UZOz3CT4HdCEAduZiMUUoNykyjI2QNRIoMPhujflk9L46q8_kVDMEC1kLHPyKc7kaB28z-BjWHzMGqo2DeS8OA8Om3IE8qHa3w?purpose=inline)
+
+[kindercraze.gumroad.com](https://kindercraze.gumroad.com/l/dnqvym?utm_source=chatgpt.com)
+
+### **6.1 Habit tracker**
+
+The original habits include:
+
+- Doomscrolling (1 hour)
+- Self-care
+- Study (4 hours)
+- Sleep at 12
+- Bath
+- Hair wash
+- Assignment
+
+Allow users to create, edit and remove habits.
+
+Each habit should support:
+
+- Name
+- Frequency
+- Target
+- Unit
+- Tracking type
+- Active dates
+
+For example:
+
+| Habit         | Target    | Unit           |
+| ------------- | --------- | -------------- |
+| Study         | 4         | Hours/day      |
+| Doomscrolling | Maximum 1 | Hour/day       |
+| Sleep         | By 12     | Time           |
+| Self-care     | 1         | Completion/day |
+
+This distinction matters: studying is a minimum target, while doomscrolling is a maximum limit.
+
+### **6.2 Focus attention for the week**
+
+Your sketch specifies approximately 1,000 characters.
+
+Make it a weekly intention section:
+
+- Main focus
+- Three important priorities
+- Things to avoid
+- Weekly goal
+
+### **6.3 End-of-week reflection**
+
+Allow approximately 1,000 characters.
+
+Suggested prompts:
+
+- What went well?
+- What did I struggle with?
+- What did I learn?
+- What should I improve next week?
+
+### **6.4 Weekly expenses**
+
+Show category-wise spending.
+
+The weekly dashboard should calculate:
+
+- Total expenses
+- Total income
+- Net cash movement
+- Current outstanding debt
+- Previous-week comparison
+
+Use the transaction records as the source of truth. Do not ask the user to manually enter the same total again.
+
+### **6.5 Weekly productivity**
+
+Your original design includes total tasks, completed tasks and productivity percentage.
+
+Use:
+
+\\[ \text{Productivity \\%} = \frac{\text{Completed eligible tasks}} {\text{Total eligible tasks}}\times100 \\]
+
+For accurate reporting:
+
+- Exclude cancelled tasks.
+- Exclude tasks not yet due.
+- Include overdue tasks.
+- Define how rescheduled and carried-over tasks are counted.
+- Show completed and total counts alongside the percentage.
+
+### **6.6 Mood tracker**
+
+Allow one mood entry per day.
+
+Use five configurable mood levels, for example:
+
+- Very low
+- Low
+- Neutral
+- Good
+- Very good
+
+Also allow an optional note.
+
+Weekly mood should be displayed as a seven-day trend, not just one average number.
+
+## **Module 7 — Monthly planner**
+
+Your fourth and fifth pages contain the monthly calendar, weekly goals, financial overview, reflection and life ratings.
+
+[Monthly Planner Google Sheets Template: Task & Habit Tracker (digital Download, Editable) - Etsy](https://images.openai.com/static-rsc-4/btCinh8N-mnnC9n0O35XrKGatLazQ4bcjBzCvhvyTXHSxCTnKDi87Z9y37ITPcdCcBeY89esLBAGi4xikjimTnTlrBg2T910mheN40avIA6xTis-xcfUDtRNkrt5uTLkEC4Hge7iSzT4obS_9HwJWYsKTSpu89h-xL7Mq4kPaSk?purpose=inline)
+
+[etsy.com](https://www.etsy.com/listing/1708926862/monthly-planner-google-sheets-template?utm_source=chatgpt.com)
+
+### **7.1 Monthly calendar**
+
+- Automatically generate the calendar using the selected month and year.
+- Correctly support leap years.
+- Show weekdays and weekends.
+- Highlight today's date.
+- Display small indicators for tasks, commitments and mood.
+- Click a day to open its daily planner.
+- Navigate to the previous and next months.
+
+### **7.2 Weekly goals**
+
+Show each week separately.
+
+- Week 1
+- Week 2
+- Week 3
+- Week 4
+- Week 5, when applicable
+- Week 6, when applicable
+
+Do not hardcode only four weeks. Some months span six calendar rows.
+
+Each weekly section should connect to the corresponding weekly planner.
+
+### **7.3 Monthly expenses**
+
+Your sketch specifies numerical input for the total amount spent.
+
+Instead, calculate the monthly total from transaction records. Provide a manual adjustment only if you explicitly need to record an opening balance or an imported historical figure.
+
+Show:
+
+- Monthly income
+- Monthly expenses
+- Category breakdown
+- Cash movement
+- Lending and borrowing
+- Outstanding debts
+
+### **7.4 Monthly reflection**
+
+Preserve your original prompts:
+
+- What was I avoiding?
+- What did I learn?
+- What deserves attention next month?
+- What habit did I stop?
+- What changed?
+- What should I keep?
+
+Allow a longer journal entry.
+
+### **7.5 Life satisfaction rating**
+
+Your sketch identifies these life areas:
+
+- Work
+- Money
+- Health
+- Relationships
+- Home
+- Fun
+- Growth
+- Rest
+
+I recommend a 1–10 rating for each category.
+
+**Monthly life balance**
+
+Illustrative example of the rating interface
+
+**Work**
+
+**7/10**
+
+**Money**
+
+**6/10**
+
+**Health**
+
+**8/10**
+
+**Relationships**
+
+**7/10**
+
+**Home**
+
+**8/10**
+
+**Fun**
+
+**5/10**
+
+**Growth**
+
+**9/10**
+
+**Rest**
+
+**6/10**
+
+**Average life rating**
+
+# **7.0/10**
+
+Interactive example only. Actual ratings will be saved in your application.
+
+This creates a useful monthly comparison. Keep individual category ratings visible because an average can hide areas that need attention.
+
+# **5. Navigation and complete user flow**
+
+Your sixth page shows an interesting navigation concept: choose a year, open a month, select a week, and then open a daily planner.
+
+I would preserve that navigation.
+
+\#chatgpt-mermaid-\_r_hp\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(40, 21, 93);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_hp\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_hp\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_hp\_ .error-icon{fill:rgba(255, 255, 255, 0.96);}#chatgpt-mermaid-\_r_hp\_ .error-text{fill:rgb(40, 21, 93);stroke:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_hp\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_hp\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_hp\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_hp\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_hp\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_hp\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_hp\_ .marker{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_hp\_ .marker.cross{stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_hp\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_hp\_ p{margin:0;}#chatgpt-mermaid-\_r_hp\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_hp\_ .cluster-label text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_hp\_ .cluster-label span{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_hp\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_hp\_ .label text,#chatgpt-mermaid-\_r_hp\_ span{fill:rgb(40, 21, 93);color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_hp\_ .node rect,#chatgpt-mermaid-\_r_hp\_ .node circle,#chatgpt-mermaid-\_r_hp\_ .node ellipse,#chatgpt-mermaid-\_r_hp\_ .node polygon,#chatgpt-mermaid-\_r_hp\_ .node path{fill:rgb(253, 235, 243);stroke:rgb(246, 142, 188);stroke-width:1px;}#chatgpt-mermaid-\_r_hp\_ .rough-node .label text,#chatgpt-mermaid-\_r_hp\_ .node .label text,#chatgpt-mermaid-\_r_hp\_ .image-shape .label,#chatgpt-mermaid-\_r_hp\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_hp\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_hp\_ .rough-node .label,#chatgpt-mermaid-\_r_hp\_ .node .label,#chatgpt-mermaid-\_r_hp\_ .image-shape .label,#chatgpt-mermaid-\_r_hp\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_hp\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_hp\_ .root .anchor path{fill:rgba(40, 21, 93, 0.494)!important;stroke-width:0;stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_hp\_ .arrowheadPath{fill:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_hp\_ .edgePath .path{stroke:rgba(40, 21, 93, 0.494);stroke-width:1px;}#chatgpt-mermaid-\_r_hp\_ .flowchart-link{stroke:rgba(40, 21, 93, 0.494);fill:none;}#chatgpt-mermaid-\_r_hp\_ .edgeLabel{background-color:rgb(255, 255, 255);text-align:center;}#chatgpt-mermaid-\_r_hp\_ .edgeLabel p{background-color:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_hp\_ .edgeLabel rect{opacity:0.5;background-color:rgb(255, 255, 255);fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_hp\_ .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#chatgpt-mermaid-\_r_hp\_ .cluster rect{fill:rgba(255, 255, 255, 0.96);stroke:rgba(40, 21, 93, 0.08);stroke-width:1px;}#chatgpt-mermaid-\_r_hp\_ .cluster text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_hp\_ .cluster span{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_hp\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgba(255, 255, 255, 0.96);border:1px solid rgba(40, 21, 93, 0.08);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_hp\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_hp\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_hp\_ .icon-shape,#chatgpt-mermaid-\_r_hp\_ .image-shape{background-color:rgb(255, 255, 255);text-align:center;}#chatgpt-mermaid-\_r_hp\_ .icon-shape p,#chatgpt-mermaid-\_r_hp\_ .image-shape p{background-color:rgb(255, 255, 255);padding:2px;}#chatgpt-mermaid-\_r_hp\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_hp\_ .image-shape .label rect{opacity:0.5;background-color:rgb(255, 255, 255);fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_hp\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_hp\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_hp\_ .node .neo-node{stroke:rgb(246, 142, 188);}#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_hp\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_hp\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].node .neo-line path{stroke:rgb(246, 142, 188);filter:none;}#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_hp\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_hp\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_hp\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_hp\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_hp\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(150, 60, 103);}#chatgpt-mermaid-\_r_hp\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(150, 60, 103);}#chatgpt-mermaid-\_r_hp\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_hp\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_hp\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(255, 244, 249);stroke:rgb(229, 209, 219);stroke-width:1px;}#chatgpt-mermaid-\_r_hp\_ .node rect,#chatgpt-mermaid-\_r_hp\_ .node circle,#chatgpt-mermaid-\_r_hp\_ .node ellipse,#chatgpt-mermaid-\_r_hp\_ .node polygon,#chatgpt-mermaid-\_r_hp\_ .node path{fill:rgb(255, 232, 243);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_hp\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_hp\_ .mermaid-decision .label-container{fill:rgb(255, 244, 249);stroke:rgb(229, 209, 219);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_hp\_ .edgePaths .flowchart-link{stroke:rgba(40, 21, 93, 0.494);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_hp\_ .marker{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_hp\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}Open ApplicationAuthenticated?Login / RegisterMain DashboardSelect YearMonthly OverviewSelect MonthMonthly CalendarSelect WeekWeekly PlannerSelect DateDaily PlannerSelect DayManage Tasks & HabitsRecord ExpensesTrack Focus & StudyJournal & MoodUpdate Weekly StatisticsMonthly AggregationInsights & ReflectionNoYes
+
+### **Navigation structure**
+
+**Dashboard**
+
+**Planner**
+
+- Year overview
+- Monthly calendar
+- Weekly planner
+- Daily planner
+
+**Finance**
+
+- Transactions
+- Expense reports
+- Lending and borrowing
+- Debt history
+
+**Focus**
+
+- Pomodoro
+- Study sessions
+- Focus history
+
+**Personal Growth**
+
+- Vocabulary
+- Habit history
+- Mood history
+- Reflections
+
+**Settings**
+
+- Profile
+- Custom categories
+- Habits and routines
+- Notifications
+- Data export and backup
+
+# **6. Database architecture and schema**
+
+This is one of the most important parts of the project.
+
+The database must connect daily, weekly and monthly information without storing duplicate totals.
+
+I recommend PostgreSQL with a relational schema.
+
+## **6.1 Entity relationship diagram**
+
+\#chatgpt-mermaid-\_r_ic\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(40, 21, 93);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_ic\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_ic\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_ic\_ .error-icon{fill:rgba(255, 255, 255, 0.96);}#chatgpt-mermaid-\_r_ic\_ .error-text{fill:rgb(40, 21, 93);stroke:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ic\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_ic\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_ic\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_ic\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_ic\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_ic\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_ic\_ .marker{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_ic\_ .marker.cross{stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_ic\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_ic\_ p{margin:0;}#chatgpt-mermaid-\_r_ic\_ .entityBox{fill:rgb(253, 235, 243);stroke:rgb(246, 142, 188);}#chatgpt-mermaid-\_r_ic\_ .relationshipLabelBox{fill:rgba(255, 255, 255, 0.96);opacity:0.7;background-color:rgba(255, 255, 255, 0.96);}#chatgpt-mermaid-\_r_ic\_ .relationshipLabelBox rect{opacity:0.5;}#chatgpt-mermaid-\_r_ic\_ .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#chatgpt-mermaid-\_r_ic\_ .edgeLabel{background-color:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_ic\_ .edgeLabel .label rect{fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_ic\_ .edgeLabel .label text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ic\_ .edgeLabel .label{fill:rgb(246, 142, 188);font-size:14px;}#chatgpt-mermaid-\_r_ic\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_ic\_ .edge-pattern-dashed{stroke-dasharray:8,8;}#chatgpt-mermaid-\_r_ic\_ .node rect,#chatgpt-mermaid-\_r_ic\_ .node circle,#chatgpt-mermaid-\_r_ic\_ .node ellipse,#chatgpt-mermaid-\_r_ic\_ .node polygon{fill:rgb(253, 235, 243);stroke:rgb(246, 142, 188);stroke-width:1px;}#chatgpt-mermaid-\_r_ic\_ .relationshipLine{stroke:rgba(40, 21, 93, 0.494);stroke-width:1px;fill:none;}#chatgpt-mermaid-\_r_ic\_ .marker{fill:none!important;stroke:rgba(40, 21, 93, 0.494)!important;stroke-width:1;}#chatgpt-mermaid-\_r_ic\_ [data-look=neo].labelBkg{background-color:rgba(255, 255, 255, 0.5);}#chatgpt-mermaid-\_r_ic\_ .node .neo-node{stroke:rgb(246, 142, 188);}#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_ic\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_ic\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].node .neo-line path{stroke:rgb(246, 142, 188);filter:none;}#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_ic\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_ic\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ic\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_ic\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_ic\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}USERTASKHABITTRANSACTIONCOMMITMENTSTUDY_SESSIONPOMODORO_SESSIONVOCABULARY_WORDDAILY_ENTRYWEEKLY_REVIEWMONTHLY_REVIEWMOOD_ENTRYLIFE_RATINGDEBT_ACCOUNTHABIT_LOGCATEGORYcreatesdefinesrecordsscheduleslogscompleteslearnswriteswriteswritesrecordsratesmaintainscarries_over_fromlinked_tolinked_totracked_bycontainsassociated_withcategorized_byownshashashashashas
+
+## **6.2 Database tables**
+
+Here is the proposed table design.
+
+| Table             | Important columns                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| users             | id, email, password_hash, timezone, created_at                                                               |
+| tasks             | id, user_id, title, description, due_date, priority, status, estimated_minutes, energy_level, parent_task_id |
+| habits            | id, user_id, name, target_value, unit, tracking_type, frequency                                              |
+| habit_logs        | id, habit_id, date, value, completed                                                                         |
+| daily_entries     | id, user_id, date, thoughts, study_target                                                                    |
+| commitments       | id, user_id, title, start_at, end_at, location, status                                                       |
+| study_sessions    | id, user_id, task_id, subject, start_at, end_at, duration_minutes                                            |
+| transactions      | id, user_id, category_id, debt_account_id, amount, type, date, comment                                       |
+| categories        | id, user_id, name, category_type                                                                             |
+| debt_accounts     | id, user_id, person_name, account_type, opening_balance                                                      |
+| pomodoro_sessions | id, user_id, task_id, focus_minutes, break_minutes, started_at, completed_at, status                         |
+| vocabulary_words  | id, user_id, word, meaning, synonyms, antonyms, example, learned_at                                          |
+| mood_entries      | id, user_id, date, mood_level, note                                                                          |
+| weekly_reviews    | id, user_id, week_start, focus, reflection                                                                   |
+| monthly_reviews   | id, user_id, year, month, reflection, next_month_focus                                                       |
+| life_ratings      | id, user_id, year, month, category, rating                                                                   |
+
+### **Additional database rules**
+
+1. All personal records must have a `user_id`.
+2. Every date should be stored consistently using the user's timezone.
+3. Amounts should use PostgreSQL `NUMERIC`, never floating-point values.
+4. Task carryovers must preserve their original task relationship.
+5. Historical transactions should not disappear when categories are renamed.
+6. Use database constraints to prevent invalid amounts and ratings.
+7. Add unique constraints for daily entries per user and date, and habit logs per habit and date.
+8. Use soft deletion or archival for important historical records.
+
+### **Important distinction: daily and weekly data**
+
+Do not create separate task records just because a task appears on a weekly planner.
+
+A task should have one identity and a scheduled date. The daily screen shows the task for its date, while the weekly screen aggregates all tasks within its week.
+
+Similarly, monthly statistics should be calculated from the underlying daily and weekly records.
+
+This avoids inconsistent data.
+
+# **7. API architecture**
+
+The frontend communicates with FastAPI using REST APIs.
+
+Use a versioned prefix:
+
+`/api/v1/`
+
+Here is the proposed API specification.
+
+| Module         | Method | Endpoint                            | Purpose                 |
+| -------------- | ------ | ----------------------------------- | ----------------------- |
+| Authentication | POST   | `/auth/register`                    | Create account          |
+| Authentication | POST   | `/auth/login`                       | Login                   |
+| Authentication | POST   | `/auth/logout`                      | Logout                  |
+| Dashboard      | GET    | `/dashboard`                        | Dashboard statistics    |
+| Tasks          | GET    | `/tasks`                            | Retrieve tasks          |
+| Tasks          | POST   | `/tasks`                            | Create task             |
+| Tasks          | PATCH  | `/tasks/{id}`                       | Update task             |
+| Tasks          | DELETE | `/tasks/{id}`                       | Archive/delete task     |
+| Tasks          | POST   | `/tasks/{id}/complete`              | Complete task           |
+| Tasks          | POST   | `/tasks/{id}/carry-over`            | Reschedule task         |
+| Habits         | GET    | `/habits`                           | Get habits              |
+| Habits         | POST   | `/habits`                           | Create habit            |
+| Habits         | POST   | `/habits/{id}/logs`                 | Record habit progress   |
+| Planner        | GET    | `/planner/daily/{date}`             | Get daily planner       |
+| Planner        | GET    | `/planner/weekly/{date}`            | Get week view           |
+| Planner        | GET    | `/planner/monthly/{year}/{month}`   | Get month view          |
+| Expenses       | GET    | `/transactions`                     | Retrieve transactions   |
+| Expenses       | POST   | `/transactions`                     | Create transaction      |
+| Expenses       | PATCH  | `/transactions/{id}`                | Edit transaction        |
+| Expenses       | DELETE | `/transactions/{id}`                | Delete transaction      |
+| Finance        | GET    | `/finance/summary`                  | Financial summary       |
+| Finance        | GET    | `/finance/debts`                    | Outstanding debts       |
+| Focus          | POST   | `/focus/sessions`                   | Start a focus session   |
+| Focus          | PATCH  | `/focus/sessions/{id}`              | Update a session        |
+| Focus          | GET    | `/focus/history`                    | Focus history           |
+| Study          | POST   | `/study/sessions`                   | Record study session    |
+| Vocabulary     | POST   | `/vocabulary`                       | Add word                |
+| Vocabulary     | GET    | `/vocabulary`                       | Get words               |
+| Mood           | POST   | `/mood`                             | Record mood             |
+| Reflection     | PUT    | `/reviews/weekly/{date}`            | Save weekly reflection  |
+| Reflection     | PUT    | `/reviews/monthly/{year}/{month}`   | Save monthly reflection |
+| Ratings        | PUT    | `/ratings/monthly/{year}/{month}`   | Save life ratings       |
+| Analytics      | GET    | `/analytics/weekly/{date}`          | Weekly report           |
+| Analytics      | GET    | `/analytics/monthly/{year}/{month}` | Monthly report          |
+
+### **Example API request**
+
+Creating a task:
+
+```
+{
+  "title": "Complete DSA practice",
+  "description": "Solve two array problems",
+  "due_date": "2026-12-01",
+  "priority": "high",
+  "estimated_minutes": 90,
+  "energy_level": "high",
+  "status": "pending"
+}
+```
+
+Example response:
+
+```
+{
+  "id": "task_123",
+  "title": "Complete DSA practice",
+  "status": "pending",
+  "estimated_minutes": 90,
+  "energy_level": "high"
+}
+```
+
+These are proposed API contracts, not existing endpoints.
+
+# **8. Important business logic and calculation engine**
+
+The application needs one central calculation layer.
+
+These calculations should be tested separately from the UI.
+
+## **8.1 Date and period calculations**
+
+Use Monday as the first day of the week, unless the user changes this setting.
+
+For any selected date:
+
+- Daily period = that calendar date.
+- Weekly period = Monday through Sunday.
+- Monthly period = first through last calendar day.
+
+Be careful with timezones. A transaction recorded near midnight should belong to the correct local date.
+
+## **8.2 Weekly aggregation**
+
+The weekly planner should automatically retrieve:
+
+- All tasks scheduled in the week.
+- Completed and pending task counts.
+- Habit completion data.
+- Study hours.
+- Expenses and income.
+- Daily mood entries.
+- Commitments.
+- Weekly reflection.
+
+## **8.3 Monthly aggregation**
+
+The monthly planner should retrieve:
+
+- All days in the month.
+- Weekly goals and progress.
+- Total task completion.
+- Habit trends.
+- Monthly finances.
+- Mood trends.
+- Monthly life ratings.
+- Monthly reflection.
+
+## **8.4 Productivity calculations**
+
+I recommend displaying three separate metrics:
+
+**Task completion rate**
+
+\\[ \frac{\text{Completed tasks}}{\text{Eligible tasks}}\times100 \\]
+
+**Habit consistency**
+
+\\[ \frac{\text{Successful habit occurrences}} {\text{Scheduled habit occurrences}}\times100 \\]
+
+**Study target achievement**
+
+\\[ \frac{\text{Actual study hours}} {\text{Study target hours}}\times100 \\]
+
+Keep them separate. Combining all three into one productivity percentage would be misleading.
+
+## **8.5 Carryover logic**
+
+\#chatgpt-mermaid-\_r_it\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(40, 21, 93);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_it\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_it\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_it\_ .error-icon{fill:rgba(255, 255, 255, 0.96);}#chatgpt-mermaid-\_r_it\_ .error-text{fill:rgb(40, 21, 93);stroke:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_it\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_it\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_it\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_it\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_it\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_it\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_it\_ .marker{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_it\_ .marker.cross{stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_it\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_it\_ p{margin:0;}#chatgpt-mermaid-\_r_it\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_it\_ .cluster-label text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_it\_ .cluster-label span{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_it\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_it\_ .label text,#chatgpt-mermaid-\_r_it\_ span{fill:rgb(40, 21, 93);color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_it\_ .node rect,#chatgpt-mermaid-\_r_it\_ .node circle,#chatgpt-mermaid-\_r_it\_ .node ellipse,#chatgpt-mermaid-\_r_it\_ .node polygon,#chatgpt-mermaid-\_r_it\_ .node path{fill:rgb(253, 235, 243);stroke:rgb(246, 142, 188);stroke-width:1px;}#chatgpt-mermaid-\_r_it\_ .rough-node .label text,#chatgpt-mermaid-\_r_it\_ .node .label text,#chatgpt-mermaid-\_r_it\_ .image-shape .label,#chatgpt-mermaid-\_r_it\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_it\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_it\_ .rough-node .label,#chatgpt-mermaid-\_r_it\_ .node .label,#chatgpt-mermaid-\_r_it\_ .image-shape .label,#chatgpt-mermaid-\_r_it\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_it\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_it\_ .root .anchor path{fill:rgba(40, 21, 93, 0.494)!important;stroke-width:0;stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_it\_ .arrowheadPath{fill:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_it\_ .edgePath .path{stroke:rgba(40, 21, 93, 0.494);stroke-width:1px;}#chatgpt-mermaid-\_r_it\_ .flowchart-link{stroke:rgba(40, 21, 93, 0.494);fill:none;}#chatgpt-mermaid-\_r_it\_ .edgeLabel{background-color:rgb(255, 255, 255);text-align:center;}#chatgpt-mermaid-\_r_it\_ .edgeLabel p{background-color:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_it\_ .edgeLabel rect{opacity:0.5;background-color:rgb(255, 255, 255);fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_it\_ .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#chatgpt-mermaid-\_r_it\_ .cluster rect{fill:rgba(255, 255, 255, 0.96);stroke:rgba(40, 21, 93, 0.08);stroke-width:1px;}#chatgpt-mermaid-\_r_it\_ .cluster text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_it\_ .cluster span{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_it\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgba(255, 255, 255, 0.96);border:1px solid rgba(40, 21, 93, 0.08);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_it\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_it\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_it\_ .icon-shape,#chatgpt-mermaid-\_r_it\_ .image-shape{background-color:rgb(255, 255, 255);text-align:center;}#chatgpt-mermaid-\_r_it\_ .icon-shape p,#chatgpt-mermaid-\_r_it\_ .image-shape p{background-color:rgb(255, 255, 255);padding:2px;}#chatgpt-mermaid-\_r_it\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_it\_ .image-shape .label rect{opacity:0.5;background-color:rgb(255, 255, 255);fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_it\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_it\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_it\_ .node .neo-node{stroke:rgb(246, 142, 188);}#chatgpt-mermaid-\_r_it\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_it\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_it\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_it\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_it\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_it\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_it\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_it\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_it\_ [data-look="neo"].node .neo-line path{stroke:rgb(246, 142, 188);filter:none;}#chatgpt-mermaid-\_r_it\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_it\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_it\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_it\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_it\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_it\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_it\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_it\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(150, 60, 103);}#chatgpt-mermaid-\_r_it\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(150, 60, 103);}#chatgpt-mermaid-\_r_it\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_it\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_it\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(255, 244, 249);stroke:rgb(229, 209, 219);stroke-width:1px;}#chatgpt-mermaid-\_r_it\_ .node rect,#chatgpt-mermaid-\_r_it\_ .node circle,#chatgpt-mermaid-\_r_it\_ .node ellipse,#chatgpt-mermaid-\_r_it\_ .node polygon,#chatgpt-mermaid-\_r_it\_ .node path{fill:rgb(255, 232, 243);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_it\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_it\_ .mermaid-decision .label-container{fill:rgb(255, 244, 249);stroke:rgb(229, 209, 219);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_it\_ .edgePaths .flowchart-link{stroke:rgba(40, 21, 93, 0.494);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_it\_ .marker{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_it\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}Task due date arrivesCompleted?Mark completedShow incomplete taskUser decisionSelect new dateChoose another dateRetain original dateArchive taskPreserve original task IDKeep historical recordUpdate planner viewsUpdate analyticsYesNoCarry overRescheduleKeep pendingArchive
+
+## **8.6 Transaction validation**
+
+The backend should reject:
+
+- Zero or negative transaction amounts.
+- Repayments greater than outstanding debt.
+- Lending repayments greater than outstanding receivables.
+- A repayment without a valid linked debt account.
+- Duplicate submissions caused by accidental double-clicks.
+
+For a repayment, update the transaction and debt account within one database transaction so that partial failures do not leave inconsistent balances.
+
+# **9. UI/UX design system**
+
+Your original design has a personal journal aesthetic. I would keep that instead of turning it into a corporate-looking dashboard.
+
+**Suggested visual direction**
+
+[Dashboard - MyPlanner by Helen Aratovskaya on Dribbble](https://images.openai.com/static-rsc-4/HiGsQq3m1ORemTbcAjUWg6PzvkPeRYPSonnIeAh-rUIrrt3tQ3Tm8KvQjsYBQJO0HoppkrPvixtT-5ltZlK6zKhMM0JZdZyFpqJWUgDCk6qV0y10TyRtusleNGTHalrDLOXvUukcJP5MzQiYEppZRRgDpad0Y5rWg8WlqPbdr-o?purpose=inline)
+
+[dribbble.com](https://dribbble.com/shots/19105006-Dashboard-MyPlanner?utm_source=chatgpt.com)
+
+Cream
+
+Sage
+
+Peach
+
+Lavender
+
+**Design principles**
+
+- Rounded cards and soft borders.
+- Clear typography and readable spacing.
+- Small progress indicators.
+- Minimal unnecessary animations.
+- Calendar-first navigation.
+- Desktop sidebar and mobile bottom navigation.
+- Light and dark themes.
+- Consistent colors for task status and categories.
+
+### **Suggested screen inventory**
+
+| Screen          | Main components                              |
+| --------------- | -------------------------------------------- |
+| Login/Register  | Authentication forms                         |
+| Dashboard       | Today's summary, quick actions               |
+| Daily planner   | Task matrix, study, habits, journal          |
+| Weekly planner  | Habit grid, mood, finance, reflection        |
+| Monthly planner | Calendar, goals, ratings, review             |
+| Finance         | Transactions, category charts, debt accounts |
+| Focus           | Timer, presets, session history              |
+| Vocabulary      | Word list, learning and revision             |
+| Analytics       | Weekly/monthly trends                        |
+| Settings        | Profile, preferences, categories, backup     |
+
+### **Responsive design**
+
+**Desktop**
+
+- Left navigation sidebar.
+- Main planner area.
+- Optional right-hand summary panel.
+
+**Tablet**
+
+- Collapsible navigation.
+- Two-column layouts where practical.
+
+**Mobile**
+
+- Bottom navigation.
+- Stacked cards.
+- Horizontally scrollable weekly calendar.
+- Full-screen task and transaction forms.
+
+The daily planner should not become a very long desktop-only page on mobile. Group sections into collapsible panels.
+
+# **10. Functional and non-functional requirements**
+
+These requirements will help you build the application systematically.
+
+## **Functional requirements**
+
+| ID    | Requirement                       | Priority |
+| ----- | --------------------------------- | -------- |
+| FR-01 | User registration and login       | Must     |
+| FR-02 | Daily task creation and tracking  | Must     |
+| FR-03 | Time-energy task classification   | Must     |
+| FR-04 | Weekly and monthly navigation     | Must     |
+| FR-05 | Automatic aggregation             | Must     |
+| FR-06 | Habit tracking                    | Must     |
+| FR-07 | Expense and income tracking       | Must     |
+| FR-08 | Lending, borrowing and repayments | Must     |
+| FR-09 | Pomodoro timer                    | Must     |
+| FR-10 | Study-hours tracking              | Must     |
+| FR-11 | Daily and weekly reflections      | Must     |
+| FR-12 | Mood tracking                     | Must     |
+| FR-13 | Monthly ratings                   | Must     |
+| FR-14 | Vocabulary tracking               | Should   |
+| FR-15 | Notifications                     | Should   |
+| FR-16 | Data export and backup            | Should   |
+| FR-17 | Historical analytics              | Should   |
+| FR-18 | Offline support                   | Later    |
+
+## **Non-functional requirements**
+
+| Area            | Requirement                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| Performance     | Normal dashboard/API requests should target sub-second responses under expected personal-use load |
+| Reliability     | No lost task or transaction updates                                                               |
+| Security        | Password hashing, authenticated access, protected records                                         |
+| Privacy         | One user's records must never be visible to another                                               |
+| Scalability     | Support adding new modules without rewriting existing modules                                     |
+| Maintainability | Modular backend and reusable frontend components                                                  |
+| Usability       | Easy navigation and minimal repetitive data entry                                                 |
+| Accessibility   | Keyboard navigation, readable contrast and labels                                                 |
+| Data integrity  | Financial calculations must remain consistent                                                     |
+| Compatibility   | Modern desktop and mobile browsers                                                                |
+
+These are engineering targets to verify through testing, not claims about measured performance.
+
+# **11. Security and data integrity**
+
+Since the application stores personal reflections and financial records, security should be part of the design from the beginning.
+
+Implement:
+
+1. Password hashing with Argon2id or bcrypt.
+2. HTTPS in production.
+3. Secure, HTTP-only, SameSite cookies for authentication.
+4. CSRF protection where cookie-based authentication requires it.
+5. Server-side ownership checks for every user-specific record.
+6. Input validation using Pydantic.
+7. Rate limiting on login and sensitive endpoints.
+8. Database backups.
+9. Safe error messages without exposing internal details.
+10. Export and account deletion capabilities.
+
+**Critical:** Never rely on hiding another user's records in the frontend. Every backend database query must be scoped to the authenticated user.
+
+For financial records, use audit-friendly transaction history. Editing or deleting a transaction must update all related summaries correctly.
+
+# **12. Testing strategy**
+
+Do not wait until the entire application is built to start testing.
+
+| Testing type        | What to test                                           |
+| ------------------- | ------------------------------------------------------ |
+| Unit testing        | Productivity, debt, dates and aggregation calculations |
+| API testing         | CRUD operations, authentication and validation         |
+| Integration testing | Tasks flowing into weekly and monthly views            |
+| Database testing    | Relationships, constraints and transaction rollback    |
+| UI testing          | Navigation, forms, calendar and responsive layouts     |
+| End-to-end testing  | Complete user workflows                                |
+| Security testing    | Unauthorized access and cross-user data access         |
+
+### **Essential test scenarios**
+
+**Scenario 1: Daily-to-weekly aggregation**
+
+- Create five tasks on Monday.
+- Complete three.
+- Open weekly planner.
+- Verify that it shows 3/5 completed.
+
+**Scenario 2: Weekly-to-monthly aggregation**
+
+- Complete tasks across four weeks.
+- Open monthly planner.
+- Verify the total matches the underlying task records.
+
+**Scenario 3: Debt management**
+
+- Borrow ₹5,000.
+- Repay ₹2,000.
+- Verify outstanding debt is ₹3,000.
+- Verify repayment is not included in ordinary expenses.
+
+**Scenario 4: Carryover**
+
+- Create a task for Monday.
+- Leave it incomplete.
+- Carry it to Tuesday.
+- Verify the original task history remains available.
+
+**Scenario 5: Calendar correctness**
+
+- Test February in a leap year.
+- Test months starting on Sunday.
+- Test months requiring six calendar rows.
+- Verify weekly boundaries.
+
+**Scenario 6: Timezone**
+
+- Create an entry shortly before midnight.
+- Reload the planner.
+- Verify it appears on the correct local date.
+
+# **13. Recommended project folder structure**
+
+Keep the frontend and backend separate inside one repository.
+
+```
+life-management-app/
+│
+├── frontend/
+│   ├── public/
+│   └── src/
+│       ├── app/
+│       │   ├── dashboard/
+│       │   ├── planner/
+│       │   │   ├── daily/
+│       │   │   ├── weekly/
+│       │   │   └── monthly/
+│       │   ├── finance/
+│       │   ├── focus/
+│       │   ├── vocabulary/
+│       │   ├── analytics/
+│       │   └── settings/
+│       │
+│       ├── components/
+│       │   ├── common/
+│       │   ├── calendar/
+│       │   ├── tasks/
+│       │   ├── habits/
+│       │   ├── finance/
+│       │   └── charts/
+│       │
+│       ├── hooks/
+│       ├── services/
+│       ├── types/
+│       ├── utils/
+│       └── styles/
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── core/
+│   │   │   ├── config.py
+│   │   │   └── security.py
+│   │   │
+│   │   ├── api/
+│   │   │   └── v1/
+│   │   │       ├── auth.py
+│   │   │       ├── tasks.py
+│   │   │       ├── habits.py
+│   │   │       ├── finance.py
+│   │   │       ├── focus.py
+│   │   │       └── analytics.py
+│   │   │
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   │   ├── task_service.py
+│   │   │   ├── finance_service.py
+│   │   │   ├── habit_service.py
+│   │   │   ├── aggregation_service.py
+│   │   │   └── analytics_service.py
+│   │   │
+│   │   ├── repositories/
+│   │   └── utils/
+│   │
+│   ├── migrations/
+│   └── tests/
+│
+├── docs/
+│   ├── architecture.md
+│   ├── database-design.md
+│   ├── api-specification.md
+│   └── requirements.md
+│
+├── docker-compose.yml
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+One important separation:
+
+- `api/` handles HTTP requests.
+- `services/` contains business rules.
+- `repositories/` handles database queries.
+- `models/` defines database tables.
+- `schemas/` defines validated request and response structures.
+
+This prevents your backend from becoming one large file.
+
+# **14. Development roadmap**
+
+I would build this in eight phases. Do not develop all modules simultaneously.
+
+## **Project implementation roadmap**
+
+1. **Phase 1 — Foundation**
+
+   Core infrastructure
+   - Initialize frontend and backend.
+   - Set up PostgreSQL.
+   - Configure authentication.
+   - Create database migrations.
+   - Establish API communication.
+2. **Phase 2 — Daily planner**
+   - Task CRUD.
+   - Date navigation.
+   - Energy-time matrix.
+   - Study tracker.
+   - Commitments.
+   - Self-care and journal.
+   - Carryover functionality.
+3. **Phase 3 — Weekly and monthly planners**
+   - Calendar generation.
+   - Weekly habit tracker.
+   - Weekly goals and reflection.
+   - Monthly reflection.
+   - Life satisfaction ratings.
+   - Daily-to-weekly-to-monthly aggregation.
+4. **Phase 4 — Financial management**
+   - Transaction management.
+   - Categories.
+   - Lending and borrowing.
+   - Debt repayment.
+   - Financial summaries.
+   - Previous-period comparisons.
+5. **Phase 5 — Focus and personal growth**
+   - Pomodoro timer.
+   - Focus history.
+   - Vocabulary tracker.
+   - Mood tracking.
+6. **Phase 6 — Analytics and dashboard**
+   - Productivity calculations.
+   - Habit trends.
+   - Study-hour analytics.
+   - Expense charts.
+   - Monthly life balance.
+7. **Phase 7 — Quality and security**
+   - Unit and integration tests.
+   - Authentication checks.
+   - Responsive layouts.
+   - Error handling.
+   - Backups and export.
+8. **Phase 8 — Deployment**
+   - Docker configuration.
+   - Production database.
+   - Frontend and backend deployment.
+   - Domain and HTTPS.
+   - Monitoring and documentation.
+
+### **Development priority**
+
+I would prioritize the project in this order:
+
+**MVP — First working release**
+
+Essential
+
+Daily planner + weekly planner + monthly planner + tasks + habits + expense tracker + debt management + automatic calculations.
+
+**Version 2 — Productivity features**
+
+Pomodoro + study tracker + vocabulary + mood + reflections + analytics.
+
+**Version 3 — Advanced features**
+
+Notifications + offline support + recurring tasks + data export + advanced reports.
+
+The MVP should be fully functional before you start adding advanced features.
+
+# **15. Important missing decisions to finalize**
+
+There are a few things your original sketches do not specify. I have proposed sensible defaults, but these should become explicit product decisions.
+
+| Question          | Recommended default                                                 |
+| ----------------- | ------------------------------------------------------------------- |
+| Account system    | Individual user accounts                                            |
+| Week starts       | Monday                                                              |
+| Currency          | INR, configurable                                                   |
+| Study target      | User configurable                                                   |
+| Habit tracking    | Daily, weekly or custom frequency                                   |
+| Task carryover    | User confirmation                                                   |
+| Monthly calendar  | Automatic calendar generation                                       |
+| Financial history | Permanent transaction records                                       |
+| Productivity      | Task completion, habit consistency and study achievement separately |
+| Offline support   | After MVP                                                           |
+| Notifications     | Browser notifications, optional                                     |
+| Data storage      | Cloud PostgreSQL with backup                                        |
+
+### **Five additional features I strongly recommend**
+
+These are not in your original sketch, but they would improve the actual usefulness of the application.
+
+**1. Recurring tasks and habits**
+
+For example, if you study DSA every day, you should not need to create the task again manually each day.
+
+**2. Custom categories and templates**
+
+Users should be able to create their own routines, habits, expense categories and daily templates.
+
+**3. Weekly planning from monthly goals**
+
+A monthly goal should be linkable to one or more weekly goals, which in turn can be linked to daily tasks. This creates genuine goal traceability.
+
+**4. Data export**
+
+Allow the user to download their financial history, tasks, habits and reflections. Ideally support CSV for transactions and JSON for a complete backup.
+
+**5. Historical comparison**
+
+Instead of showing only today's performance, let users understand how their habits, study hours, finances and life satisfaction change over time.
+
+# **16. Final end-to-end application workflow**
+
+This is the complete conceptual workflow that connects all the modules.
+
+\#chatgpt-mermaid-\_r_kb\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(40, 21, 93);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_kb\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_kb\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_kb\_ .error-icon{fill:rgba(255, 255, 255, 0.96);}#chatgpt-mermaid-\_r_kb\_ .error-text{fill:rgb(40, 21, 93);stroke:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_kb\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_kb\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_kb\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_kb\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_kb\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_kb\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_kb\_ .marker{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_kb\_ .marker.cross{stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_kb\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_kb\_ p{margin:0;}#chatgpt-mermaid-\_r_kb\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_kb\_ .cluster-label text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_kb\_ .cluster-label span{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_kb\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_kb\_ .label text,#chatgpt-mermaid-\_r_kb\_ span{fill:rgb(40, 21, 93);color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_kb\_ .node rect,#chatgpt-mermaid-\_r_kb\_ .node circle,#chatgpt-mermaid-\_r_kb\_ .node ellipse,#chatgpt-mermaid-\_r_kb\_ .node polygon,#chatgpt-mermaid-\_r_kb\_ .node path{fill:rgb(253, 235, 243);stroke:rgb(246, 142, 188);stroke-width:1px;}#chatgpt-mermaid-\_r_kb\_ .rough-node .label text,#chatgpt-mermaid-\_r_kb\_ .node .label text,#chatgpt-mermaid-\_r_kb\_ .image-shape .label,#chatgpt-mermaid-\_r_kb\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_kb\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_kb\_ .rough-node .label,#chatgpt-mermaid-\_r_kb\_ .node .label,#chatgpt-mermaid-\_r_kb\_ .image-shape .label,#chatgpt-mermaid-\_r_kb\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_kb\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_kb\_ .root .anchor path{fill:rgba(40, 21, 93, 0.494)!important;stroke-width:0;stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_kb\_ .arrowheadPath{fill:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_kb\_ .edgePath .path{stroke:rgba(40, 21, 93, 0.494);stroke-width:1px;}#chatgpt-mermaid-\_r_kb\_ .flowchart-link{stroke:rgba(40, 21, 93, 0.494);fill:none;}#chatgpt-mermaid-\_r_kb\_ .edgeLabel{background-color:rgb(255, 255, 255);text-align:center;}#chatgpt-mermaid-\_r_kb\_ .edgeLabel p{background-color:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_kb\_ .edgeLabel rect{opacity:0.5;background-color:rgb(255, 255, 255);fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_kb\_ .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#chatgpt-mermaid-\_r_kb\_ .cluster rect{fill:rgba(255, 255, 255, 0.96);stroke:rgba(40, 21, 93, 0.08);stroke-width:1px;}#chatgpt-mermaid-\_r_kb\_ .cluster text{fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_kb\_ .cluster span{color:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_kb\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgba(255, 255, 255, 0.96);border:1px solid rgba(40, 21, 93, 0.08);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_kb\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(40, 21, 93);}#chatgpt-mermaid-\_r_kb\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_kb\_ .icon-shape,#chatgpt-mermaid-\_r_kb\_ .image-shape{background-color:rgb(255, 255, 255);text-align:center;}#chatgpt-mermaid-\_r_kb\_ .icon-shape p,#chatgpt-mermaid-\_r_kb\_ .image-shape p{background-color:rgb(255, 255, 255);padding:2px;}#chatgpt-mermaid-\_r_kb\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_kb\_ .image-shape .label rect{opacity:0.5;background-color:rgb(255, 255, 255);fill:rgb(255, 255, 255);}#chatgpt-mermaid-\_r_kb\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_kb\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_kb\_ .node .neo-node{stroke:rgb(246, 142, 188);}#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_kb\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_kb\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].node .neo-line path{stroke:rgb(246, 142, 188);filter:none;}#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_kb\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_kb\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_kb\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_kb\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_kb\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(150, 60, 103);}#chatgpt-mermaid-\_r_kb\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(150, 60, 103);}#chatgpt-mermaid-\_r_kb\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_kb\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_kb\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(255, 244, 249);stroke:rgb(229, 209, 219);stroke-width:1px;}#chatgpt-mermaid-\_r_kb\_ .node rect,#chatgpt-mermaid-\_r_kb\_ .node circle,#chatgpt-mermaid-\_r_kb\_ .node ellipse,#chatgpt-mermaid-\_r_kb\_ .node polygon,#chatgpt-mermaid-\_r_kb\_ .node path{fill:rgb(255, 232, 243);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_kb\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_kb\_ .mermaid-decision .label-container{fill:rgb(255, 244, 249);stroke:rgb(229, 209, 219);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_kb\_ .edgePaths .flowchart-link{stroke:rgba(40, 21, 93, 0.494);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_kb\_ .marker{fill:rgba(40, 21, 93, 0.494);stroke:rgba(40, 21, 93, 0.494);}#chatgpt-mermaid-\_r_kb\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}User creates monthly goalsBreak goals into weekly goalsCreate daily tasksClassify by time and energyExecute tasksTrack focus and study sessionsUpdate habits and self-careRecord expenses and incomeRecord mood and thoughtsDaily Data CollectionDaily completion?Carryover decisionDaily SummaryWeekly AggregationWeekly Reflection andComparisonMonthly AggregationMonthly Review and LifeRatingsIdentify areas for improvementIncomplete tasksEnd of day
+
+The most important architectural idea here is the feedback loop. Monthly goals should influence weekly planning, weekly priorities should influence daily tasks, and the results of daily activities should inform the next weekly and monthly review.
+
+# **17. Final project definition**
+
+# **Personal Life Management System**
+
+Proposed product specification
+
+**Project category:** Full-stack personal productivity and life-management application.
+
+**Core purpose:** Provide one connected workspace to manage time, tasks, personal routines, finances, learning, productivity and self-reflection.
+
+**Main components:**
+
+- Daily, weekly and monthly planning.
+- Time-energy task prioritization.
+- Habit and self-care tracking.
+- Study and Pomodoro tracking.
+- Expense, income and debt management.
+- Vocabulary learning.
+- Mood and personal reflections.
+- Life satisfaction ratings.
+- Automatic analytics and historical comparisons.
+
+**Architecture:** Modular monolith.
+
+**Frontend:** Next.js + TypeScript.
+
+**Backend:** Python + FastAPI.
+
+**Database:** PostgreSQL.
+
+**Deployment:** Docker-based deployment.
+
+**Core product principle**
+
+One connected system. One source of truth. No repetitive data entry. Automatic progress tracking.
+
+## **18. What I would build first**
+
+Before writing code, I would finalize these three technical artifacts:
+
+1. **Database ER diagram:** Every table, relationship, primary key, foreign key, constraints and indexes.
+2. **API contract:** Every endpoint with request/response schemas, validation and error handling.
+3. **Detailed UI wireframes:** Every screen, component, navigation action, empty state, loading state and error state.
+
+These three artifacts will prevent a lot of rework during development.
+
+My recommendation is to treat this as a serious full-stack engineering project, not just a pretty planner UI. The interesting engineering challenge is connecting all the different time periods and tracking systems while keeping the data accurate.
+
+**One final question before I turn this into a more implementation-specific specification:** Is this application intended to be a personal-use application for you alone, or do you eventually want multiple users to register and use their own planners?
+
+That decision affects authentication, data isolation, recurring-task design and deployment, so it is worth settling before the database is implemented.

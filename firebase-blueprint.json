@@ -1,0 +1,294 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personal settings, currency, study targets, custom expense categories, and skincare routine templates owned by a user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "currencySymbol": { "type": "string", "minLength": 1, "maxLength": 6 },
+        "currencyCode": { "type": "string", "minLength": 3, "maxLength": 6 },
+        "weekStartsOn": { "type": "string", "enum": ["monday", "sunday"] },
+        "dailyStudyTargetHours": { "type": "number" },
+        "dailyVocabTarget": { "type": "number" },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "expenseCategories": { "type": "array", "description": "Up to 25 expense category names" },
+        "selfCareItems": { "type": "array", "description": "Up to 30 self-care checklist definitions" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "currencySymbol", "currencyCode", "weekStartsOn", "dailyStudyTargetHours", "dailyVocabTarget", "theme", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A daily/weekly/monthly task classified in the 2x2 Time & Energy matrix with carryover lineage.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "dueDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "originalDueDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "cancelled", "archived"] },
+        "estimatedMinutes": { "type": "number" },
+        "energyLevel": { "type": "string", "enum": ["low", "high"] },
+        "quadrant": { "type": "string", "enum": ["LT_HE", "HT_HE", "LT_LE", "HT_LE"] },
+        "category": { "type": "string", "maxLength": 60 },
+        "parentTaskId": { "type": "string", "maxLength": 128 },
+        "carriedOverCount": { "type": "number" },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "dueDate", "originalDueDate", "priority", "status", "estimatedMinutes", "energyLevel", "quadrant", "category", "createdAt", "updatedAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "A configurable habit with minimum, maximum, time, or boolean completion rules.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "targetValue": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 40 },
+        "trackingType": { "type": "string", "enum": ["min", "max", "boolean", "time"] },
+        "frequency": { "type": "string", "enum": ["daily", "weekly", "custom"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "targetValue", "unit", "trackingType", "frequency", "active", "createdAt", "updatedAt"]
+    },
+    "HabitLog": {
+      "title": "HabitLog",
+      "description": "Single daily completion record for a habit, keyed by habitId_date.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "habitId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "value": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "skipped": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "habitId", "date", "value", "completed", "skipped", "updatedAt"]
+    },
+    "DailyEntry": {
+      "title": "DailyEntry",
+      "description": "Per-day journal thoughts, skincare/self-care checklist state, study target, and daily mood entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "thoughts": { "type": "string", "maxLength": 4000 },
+        "skincareStatus": { "type": "object" },
+        "studyTargetHours": { "type": "number" },
+        "moodLevel": { "type": "number" },
+        "moodNote": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "thoughts", "studyTargetHours", "updatedAt"]
+    },
+    "Commitment": {
+      "title": "Commitment",
+      "description": "Fixed-time appointment or obligation separate from ordinary tasks.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "startTime": { "type": "string", "maxLength": 10 },
+        "endTime": { "type": "string", "maxLength": 10 },
+        "location": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["upcoming", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "date", "startTime", "endTime", "status", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Individual logged study session contributing to daily, weekly, and monthly study hours.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "startTime": { "type": "string", "maxLength": 10 },
+        "endTime": { "type": "string", "maxLength": 10 },
+        "durationMinutes": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "taskId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "subject", "durationMinutes", "createdAt"]
+    },
+    "DebtAccount": {
+      "title": "DebtAccount",
+      "description": "Person or loan account tracking opening balance and payable/receivable direction.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "personName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "accountType": { "type": "string", "enum": ["payable", "receivable"] },
+        "openingBalance": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "personName", "accountType", "openingBalance", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial transaction strictly separating income, expense, lending, borrowing, debt_repayment, and lending_recovery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["income", "expense", "lending", "borrowing", "debt_repayment", "lending_recovery"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "comment": { "type": "string", "maxLength": 400 },
+        "personName": { "type": "string", "maxLength": 100 },
+        "debtAccountId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "amount", "type", "category", "createdAt", "updatedAt"]
+    },
+    "PomodoroSession": {
+      "title": "PomodoroSession",
+      "description": "Completed or stopped Pomodoro focus session record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "taskId": { "type": "string", "maxLength": 128 },
+        "taskTitle": { "type": "string", "maxLength": 200 },
+        "focusMinutes": { "type": "number" },
+        "shortBreakMinutes": { "type": "number" },
+        "longBreakMinutes": { "type": "number" },
+        "actualFocusedMinutes": { "type": "number" },
+        "cyclesCompleted": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed", "stopped"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "focusMinutes", "shortBreakMinutes", "longBreakMinutes", "actualFocusedMinutes", "cyclesCompleted", "status", "createdAt"]
+    },
+    "VocabularyWord": {
+      "title": "VocabularyWord",
+      "description": "Daily learned vocabulary word with meaning, synonyms, antonyms, example sentence, and revision status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "word": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "meaning": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "synonyms": { "type": "string", "maxLength": 200 },
+        "antonyms": { "type": "string", "maxLength": 200 },
+        "example": { "type": "string", "maxLength": 400 },
+        "dateLearned": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["learning", "remembered", "needs_revision"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "word", "meaning", "dateLearned", "status", "createdAt", "updatedAt"]
+    },
+    "WeeklyReview": {
+      "title": "WeeklyReview",
+      "description": "Weekly focus attention, priorities, things to avoid, and end-of-week reflection keyed by Monday YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekStart": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "focusAttention": { "type": "string", "maxLength": 1500 },
+        "priorities": { "type": "string", "maxLength": 600 },
+        "thingsToAvoid": { "type": "string", "maxLength": 600 },
+        "weeklyGoal": { "type": "string", "maxLength": 600 },
+        "endReflection": { "type": "string", "maxLength": 1500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "weekStart", "focusAttention", "endReflection", "updatedAt"]
+    },
+    "MonthlyReview": {
+      "title": "MonthlyReview",
+      "description": "Monthly weekly-goals (W1..W6), structured reflection prompts, and 8-sector life balance ratings keyed by YYYY-MM.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "yearMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "year": { "type": "number" },
+        "month": { "type": "number" },
+        "weeklyGoals": { "type": "object" },
+        "generalReflection": { "type": "string", "maxLength": 3000 },
+        "whatKeptAvoiding": { "type": "string", "maxLength": 1000 },
+        "whatLearned": { "type": "string", "maxLength": 1000 },
+        "whatDeservesAttention": { "type": "string", "maxLength": 1000 },
+        "habitStopped": { "type": "string", "maxLength": 1000 },
+        "whatChanged": { "type": "string", "maxLength": 1000 },
+        "keepThePoint": { "type": "string", "maxLength": 1000 },
+        "pickTheCue": { "type": "string", "maxLength": 1000 },
+        "lifeRatings": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "yearMonth", "year", "month", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only personal preferences and profile configuration."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "User's tasks across daily, weekly, and monthly views."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "User's habit definitions."
+    },
+    "/users/{userId}/habitLogs/{logId}": {
+      "schema": { "$ref": "#/entities/HabitLog" },
+      "description": "User's daily habit completion logs."
+    },
+    "/users/{userId}/dailyEntries/{date}": {
+      "schema": { "$ref": "#/entities/DailyEntry" },
+      "description": "User's daily thoughts, skincare routines, study target, and mood."
+    },
+    "/users/{userId}/commitments/{commitmentId}": {
+      "schema": { "$ref": "#/entities/Commitment" },
+      "description": "User's scheduled commitments and appointments."
+    },
+    "/users/{userId}/studySessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "User's logged study sessions."
+    },
+    "/users/{userId}/debtAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/DebtAccount" },
+      "description": "User's payable and receivable debt accounts with opening balances."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User's financial transactions (income, expense, lending, borrowing, repayments)."
+    },
+    "/users/{userId}/pomodoroSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/PomodoroSession" },
+      "description": "User's Pomodoro focus session history."
+    },
+    "/users/{userId}/vocabulary/{wordId}": {
+      "schema": { "$ref": "#/entities/VocabularyWord" },
+      "description": "User's daily vocabulary learning log."
+    },
+    "/users/{userId}/weeklyReviews/{weekStart}": {
+      "schema": { "$ref": "#/entities/WeeklyReview" },
+      "description": "User's weekly focus attention and end-of-week reflections."
+    },
+    "/users/{userId}/monthlyReviews/{yearMonth}": {
+      "schema": { "$ref": "#/entities/MonthlyReview" },
+      "description": "User's monthly weekly-goals, reflections, and 8-sector life balance ratings."
+    }
+  }
+}

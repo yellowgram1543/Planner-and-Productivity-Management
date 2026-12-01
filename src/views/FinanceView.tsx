@@ -1,0 +1,658 @@
+import React, { useMemo, useState } from 'react';
+import { Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { usePlanner } from '../context/PlannerContext';
+import {
+  computeFinancialSummary,
+  formatCurrency,
+  validateTransactionInput,
+} from '../services/analyticsEngine';
+import {
+  createDebtAccount,
+  createTransaction,
+  deleteDebtAccount,
+  deleteTransaction,
+  updateTransaction,
+} from '../services/plannerDb';
+import type { DebtAccountType, Transaction, TransactionType } from '../types/planner';
+import { getTodayStr, getWeekBounds, getYearMonthStr } from '../utils/dates';
+
+type PeriodFilter = 'today' | 'week' | 'month' | 'all';
+
+const TX_TYPE_LABELS: Record<TransactionType, string> = {
+  expense: 'Expense (Spent)',
+  income: 'Income (Gain)',
+  lending: 'Lending (To take)',
+  borrowing: 'Borrowing (Debt)',
+  debt_repayment: 'Debt Repayment',
+  lending_recovery: 'Lending Recovery',
+};
+
+export const FinanceView: React.FC = () => {
+  const { user, profile, transactions, debtAccounts } = usePlanner();
+
+  const today = getTodayStr();
+  const weekBounds = useMemo(() => getWeekBounds(today, profile.weekStartsOn), [today, profile.weekStartsOn]);
+  const thisMonth = getYearMonthStr(new Date().getFullYear(), new Date().getMonth() + 1);
+
+  const [period, setPeriod] = useState<PeriodFilter>('month');
+  const [typeFilter, setTypeFilter] = useState<TransactionType | 'all'>('all');
+
+  // Transaction form state
+  const [editingTxId, setEditingTxId] = useState<string | null>(null);
+  const [amount, setAmount] = useState('');
+  const [type, setType] = useState<TransactionType>('expense');
+  const [category, setCategory] = useState(profile.expenseCategories[0] || 'Food');
+  const [date, setDate] = useState(today);
+  const [comment, setComment] = useState('');
+  const [personName, setPersonName] = useState('');
+  const [debtAccountId, setDebtAccountId] = useState('');
+  const [txError, setTxError] = useState<string | null>(null);
+  const [txSubmitting, setTxSubmitting] = useState(false);
+
+  // New Debt Account form (Opening / Before Debt tracking)
+  const [showAddDebt, setShowAddDebt] = useState(false);
+  const [debtPerson, setDebtPerson] = useState('');
+  const [debtType, setDebtType] = useState<DebtAccountType>('payable');
+  const [debtOpening, setDebtOpening] = useState('0');
+  const [debtNotes, setDebtNotes] = useState('');
+
+  const periodTransactions = useMemo(() => {
+    return transactions.filter((tx) => {
+      if (period === 'today') return tx.date === today;
+      if (period === 'week') return tx.date >= weekBounds.weekStart && tx.date <= weekBounds.weekEnd;
+      if (period === 'month') return tx.date.startsWith(thisMonth);
+      return true;
+    });
+  }, [transactions, period, today, weekBounds, thisMonth]);
+
+  const summary = useMemo(
+    () => computeFinancialSummary(periodTransactions, transactions, debtAccounts),
+    [periodTransactions, transactions, debtAccounts]
+  );
+
+  const visibleTransactions = useMemo(() => {
+    return periodTransactions
+      .filter((tx) => (typeFilter === 'all' ? true : tx.type === typeFilter))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [periodTransactions, typeFilter]);
+
+  const compatibleDebtAccounts = useMemo(() => {
+    return summary.debtAccounts.filter((d) => {
+      if (type === 'borrowing' || type === 'debt_repayment') return d.account.accountType === 'payable';
+      if (type === 'lending' || type === 'lending_recovery') return d.account.accountType === 'receivable';
+      return false;
+    });
+  }, [summary.debtAccounts, type]);
+
+  const resetTxForm = () => {
+    setEditingTxId(null);
+    setAmount('');
+    setType('expense');
+    setCategory(profile.expenseCategories[0] || 'Food');
+    setDate(today);
+    setComment('');
+    setPersonName('');
+    setDebtAccountId('');
+    setTxError(null);
+  };
+
+  const startEditTx = (tx: Transaction) => {
+    setEditingTxId(tx.id);
+    setAmount(String(tx.amount));
+    setType(tx.type);
+    setCategory(tx.category);
+    setDate(tx.date);
+    setComment(tx.comment);
+    setPersonName(tx.personName);
+    setDebtAccountId(tx.debtAccountId);
+    setTxError(null);
+  };
+
+  const handleTxSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || txSubmitting) return;
+
+    const numAmt = Number(amount);
+    const err = validateTransactionInput(
+      {
+        amount: numAmt,
+        type,
+        debtAccountId,
+        editingTransactionId: editingTxId || undefined,
+      },
+      transactions,
+      debtAccounts
+    );
+    if (err) {
+      setTxError(err);
+      return;
+    }
+
+    setTxSubmitting(true);
+    setTxError(null);
+    try {
+      const linked = debtAccounts.find((a) => a.id === debtAccountId);
+      const payload = {
+        date,
+        amount: numAmt,
+        type,
+        category: type === 'expense' ? category : TX_TYPE_LABELS[type],
+        comment: comment.trim(),
+        personName: linked?.personName || personName.trim(),
+        debtAccountId,
+      };
+      if (editingTxId) {
+        await updateTransaction(user.uid, editingTxId, payload);
+      } else {
+        await createTransaction(user.uid, payload);
+      }
+      resetTxForm();
+    } catch (e2) {
+      setTxError(e2 instanceof Error ? e2.message : 'Unable to save transaction.');
+    } finally {
+      setTxSubmitting(false);
+    }
+  };
+
+  const handleAddDebtAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !debtPerson.trim()) return;
+    await createDebtAccount(user.uid, {
+      personName: debtPerson.trim(),
+      accountType: debtType,
+      openingBalance: Math.max(0, Number(debtOpening) || 0),
+      notes: debtNotes.trim(),
+    });
+    setDebtPerson('');
+    setDebtOpening('0');
+    setDebtNotes('');
+    setShowAddDebt(false);
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Header + Period Filter */}
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E4E0D8] dark:border-[#2E2D29] pb-5">
+        <div>
+          <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B]">
+            Expenses, Income, Lending &amp; Before-Debt Ledger
+          </p>
+          <h1 className="font-display text-3xl font-medium tracking-tight mt-1">
+            Finance &amp; Debt Management
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-1 p-1 rounded-md bg-[#EFECE5] dark:bg-[#242320] shrink-0">
+          {(['today', 'week', 'month', 'all'] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setPeriod(p)}
+              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer capitalize ${
+                period === p
+                  ? 'bg-white dark:bg-[#1C1C1A] text-[#1C1B18] dark:text-[#F2EFE9]'
+                  : 'text-[#5C5A54] dark:text-[#A8A49B]'
+              }`}
+            >
+              {p === 'all' ? 'All Time' : p === 'week' ? 'This Week' : p === 'month' ? 'This Month' : 'Today'}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {/* Financial Formula KPI Strip */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+        <div className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-4">
+          <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B]">Actual Expenses (Spent)</p>
+          <p className="font-mono text-xl font-semibold tabular-nums mt-1 text-[#C86D51]">
+            {formatCurrency(summary.totalExpenses, profile.currencySymbol)}
+          </p>
+          <p className="text-[11px] text-[#7A7770] mt-1">Excludes debt repayments &amp; lending</p>
+        </div>
+
+        <div className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-4">
+          <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B]">Actual Income (Gain)</p>
+          <p className="font-mono text-xl font-semibold tabular-nums mt-1 text-[#2D6A4F] dark:text-[#52B788]">
+            {formatCurrency(summary.totalIncome, profile.currencySymbol)}
+          </p>
+          <p className="text-[11px] text-[#7A7770] mt-1">Excludes borrowing &amp; recoveries</p>
+        </div>
+
+        <div className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-4">
+          <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B]">Net Cash Movement</p>
+          <p className="font-mono text-xl font-semibold tabular-nums mt-1">
+            {formatCurrency(summary.netCashFlow, profile.currencySymbol)}
+          </p>
+          <p className="text-[11px] font-mono text-[#7A7770] mt-1">I + B + R_L − E − L − R_B</p>
+        </div>
+
+        <div className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-4">
+          <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B]">Outstanding Debt (To Give)</p>
+          <p className="font-mono text-xl font-semibold tabular-nums mt-1 text-[#B91C1C] dark:text-[#F87171]">
+            {formatCurrency(summary.outstandingPayable, profile.currencySymbol)}
+          </p>
+          <p className="text-[11px] text-[#7A7770] mt-1">Opening + Borrowed − Repaid</p>
+        </div>
+
+        <div className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-4">
+          <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B]">Receivables (To Take)</p>
+          <p className="font-mono text-xl font-semibold tabular-nums mt-1 text-[#6D597A] dark:text-[#C5B3D6]">
+            {formatCurrency(summary.outstandingReceivable, profile.currencySymbol)}
+          </p>
+          <p className="text-[11px] text-[#7A7770] mt-1">Opening + Lent − Recovered</p>
+        </div>
+      </section>
+
+      {/* Main Grid: Record Transaction Form + Debt Accounts Ledger */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Record / Edit Transaction Form */}
+        <div className="lg:col-span-5 bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#EFECE5] dark:border-[#2A2925] pb-3">
+            <h2 className="font-display text-lg font-medium">
+              {editingTxId ? 'Edit Transaction' : 'Record Transaction'}
+            </h2>
+            {editingTxId && (
+              <button
+                type="button"
+                onClick={resetTxForm}
+                className="inline-flex items-center gap-1 text-xs text-[#5C5A54] hover:text-[#1C1B18] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Cancel edit</span>
+              </button>
+            )}
+          </div>
+
+          <form onSubmit={handleTxSubmit} className="space-y-3.5">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">
+                  Amount ({profile.currencySymbol})
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={0.01}
+                  step="0.01"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">Date</label>
+                <input
+                  type="date"
+                  required
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="w-full px-3 py-2 text-sm font-mono rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">Type</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(Object.keys(TX_TYPE_LABELS) as TransactionType[]).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setType(t);
+                      setDebtAccountId('');
+                      setTxError(null);
+                    }}
+                    className={`px-2.5 py-2 text-xs rounded-md border text-left transition-colors cursor-pointer ${
+                      type === t
+                        ? 'border-[#2D6A4F] bg-[#E9EFEA] dark:bg-[#1E2E26] text-[#1F4E3A] dark:text-[#8CE0B4] font-medium'
+                        : 'border-[#E4E0D8] dark:border-[#2E2D29] text-[#5C5A54] dark:text-[#A8A49B] hover:bg-[#FAF9F6] dark:hover:bg-[#242320]'
+                    }`}
+                  >
+                    {TX_TYPE_LABELS[t]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {type === 'expense' && (
+              <div>
+                <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">
+                  Category Tag
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                >
+                  {profile.expenseCategories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {(type === 'borrowing' || type === 'debt_repayment' || type === 'lending' || type === 'lending_recovery') && (
+              <div className="space-y-2.5">
+                <div>
+                  <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">
+                    {type === 'borrowing' || type === 'debt_repayment'
+                      ? 'Payable Account (To Give)'
+                      : 'Receivable Account (To Take)'}
+                  </label>
+                  <select
+                    value={debtAccountId}
+                    onChange={(e) => setDebtAccountId(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  >
+                    <option value="">
+                      {type === 'debt_repayment' || type === 'lending_recovery'
+                        ? 'Select account (required for repayment)...'
+                        : 'Optional — link to person account'}
+                    </option>
+                    {compatibleDebtAccounts.map((item) => (
+                      <option key={item.account.id} value={item.account.id}>
+                        {item.account.personName} — Balance: {formatCurrency(item.closingBalance, profile.currencySymbol)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {!debtAccountId && (type === 'borrowing' || type === 'lending') && (
+                  <div>
+                    <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">
+                      Person name (if unlinked)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={personName}
+                      onChange={(e) => setPersonName(e.target.value)}
+                      placeholder="Person involved"
+                      className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">Comment</label>
+              <input
+                type="text"
+                maxLength={400}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Context, split note, receipt detail..."
+                className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+              />
+            </div>
+
+            {txError && (
+              <p className="text-xs text-[#B91C1C] dark:text-[#F87171] bg-[#FEE2E2]/50 dark:bg-[#3A1E1E] px-3 py-2 rounded-md">
+                {txError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={txSubmitting}
+              className="w-full py-2.5 text-sm font-medium rounded-md bg-[#2D6A4F] hover:bg-[#23533D] text-white cursor-pointer disabled:opacity-50"
+            >
+              {txSubmitting ? 'Saving...' : editingTxId ? 'Update Transaction' : 'Save Transaction'}
+            </button>
+          </form>
+        </div>
+
+        {/* Debt & Loan Accounts (Before-Debt & Closing-Debt Tracking) */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EFECE5] dark:border-[#2A2925] pb-3">
+              <div>
+                <h2 className="font-display text-lg font-medium">Debt &amp; Loan Accounts</h2>
+                <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B]">
+                  Track opening (&ldquo;before debt&rdquo;) balances, new loans, and partial repayments accurately
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddDebt((v) => !v)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md border border-[#E4E0D8] dark:border-[#2E2D29] bg-[#FAF9F6] dark:bg-[#141413] hover:bg-[#EFECE5] dark:hover:bg-[#242320] cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Person</span>
+              </button>
+            </div>
+
+            {showAddDebt && (
+              <form
+                onSubmit={handleAddDebtAccount}
+                className="p-3.5 rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29] grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end"
+              >
+                <div>
+                  <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">Person</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={100}
+                    value={debtPerson}
+                    onChange={(e) => setDebtPerson(e.target.value)}
+                    placeholder="Name"
+                    className="w-full px-2.5 py-1.5 text-sm rounded bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">Direction</label>
+                  <select
+                    value={debtType}
+                    onChange={(e) => setDebtType(e.target.value as DebtAccountType)}
+                    className="w-full px-2.5 py-1.5 text-sm rounded bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  >
+                    <option value="payable">To Give (I owe)</option>
+                    <option value="receivable">To Take (Owes me)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">
+                    Opening ({profile.currencySymbol})
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={debtOpening}
+                    onChange={(e) => setDebtOpening(e.target.value)}
+                    className="w-full px-2.5 py-1.5 text-sm font-mono rounded bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-3 py-1.5 text-xs font-medium rounded bg-[#2D6A4F] text-white hover:bg-[#23533D] cursor-pointer"
+                >
+                  Save Account
+                </button>
+              </form>
+            )}
+
+            {summary.debtAccounts.length === 0 ? (
+              <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B] py-4">
+                No debt or lending accounts created yet. Add a person to track opening balances and partial repayments.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-[#EFECE5] dark:border-[#2A2925] text-[#7A7770]">
+                      <th className="py-2 text-left font-medium">Person</th>
+                      <th className="py-2 text-left font-medium">Direction</th>
+                      <th className="py-2 text-right font-medium">Opening</th>
+                      <th className="py-2 text-right font-medium">Added</th>
+                      <th className="py-2 text-right font-medium">Repaid</th>
+                      <th className="py-2 text-right font-medium">Closing</th>
+                      <th className="py-2 w-8" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE5] dark:divide-[#2A2925] font-mono tabular-nums">
+                    {summary.debtAccounts.map((d) => (
+                      <tr key={d.account.id}>
+                        <td className="py-2.5 font-sans font-medium">{d.account.personName}</td>
+                        <td className="py-2.5 font-sans text-[#5C5A54] dark:text-[#A8A49B]">
+                          {d.account.accountType === 'payable' ? 'To give' : 'To take'}
+                        </td>
+                        <td className="py-2.5 text-right">{formatCurrency(d.openingBalance, profile.currencySymbol)}</td>
+                        <td className="py-2.5 text-right">{formatCurrency(d.newAdditions, profile.currencySymbol)}</td>
+                        <td className="py-2.5 text-right text-[#2D6A4F] dark:text-[#52B788]">
+                          {formatCurrency(d.repayments, profile.currencySymbol)}
+                        </td>
+                        <td
+                          className={`py-2.5 text-right font-semibold ${
+                            d.closingBalance > 0
+                              ? d.account.accountType === 'payable'
+                                ? 'text-[#B91C1C] dark:text-[#F87171]'
+                                : 'text-[#6D597A] dark:text-[#C5B3D6]'
+                              : 'text-[#2D6A4F]'
+                          }`}
+                        >
+                          {formatCurrency(d.closingBalance, profile.currencySymbol)}
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => user && void deleteDebtAccount(user.uid, d.account.id)}
+                            aria-label={`Delete ${d.account.personName}`}
+                            className="p-1 text-[#8E8A82] hover:text-[#B91C1C] cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Category Expense Chart */}
+          <div className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-5 space-y-3">
+            <h2 className="font-display text-lg font-medium">Actual Expenses by Category</h2>
+            {summary.byCategory.length === 0 ? (
+              <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B] py-6">
+                Log expenses in this period to see category distribution.
+              </p>
+            ) : (
+              <div className="h-52">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={summary.byCategory} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.18} />
+                    <XAxis dataKey="category" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} />
+                    <Tooltip
+                      formatter={(val) => [formatCurrency(Number(val), profile.currencySymbol), 'Spent']}
+                    />
+                    <Bar dataKey="amount" fill="#C86D51" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Transaction History Table */}
+      <section className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE5] dark:border-[#2A2925] pb-3">
+          <h2 className="font-display text-lg font-medium">Transaction History</h2>
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as TransactionType | 'all')}
+            aria-label="Filter transaction type"
+            className="px-2.5 py-1.5 text-xs rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+          >
+            <option value="all">All types</option>
+            {(Object.keys(TX_TYPE_LABELS) as TransactionType[]).map((t) => (
+              <option key={t} value={t}>
+                {TX_TYPE_LABELS[t]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {visibleTransactions.length === 0 ? (
+          <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B] py-6 text-center">
+            No transactions recorded for this filter.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-[#EFECE5] dark:border-[#2A2925] text-xs text-[#7A7770]">
+                  <th className="py-2 text-left font-medium">Date</th>
+                  <th className="py-2 text-left font-medium">Type</th>
+                  <th className="py-2 text-left font-medium">Category / Person</th>
+                  <th className="py-2 text-left font-medium">Comment</th>
+                  <th className="py-2 text-right font-medium">Amount</th>
+                  <th className="py-2 text-right font-medium w-20">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EFECE5] dark:divide-[#2A2925]">
+                {visibleTransactions.map((tx) => (
+                  <tr key={tx.id} className="hover:bg-[#FAF9F6] dark:hover:bg-[#191917]">
+                    <td className="py-2.5 font-mono text-xs tabular-nums text-[#5C5A54] dark:text-[#A8A49B]">
+                      {tx.date}
+                    </td>
+                    <td className="py-2.5 text-xs font-medium">{TX_TYPE_LABELS[tx.type]}</td>
+                    <td className="py-2.5 text-xs">
+                      {tx.category}
+                      {tx.personName ? ` · ${tx.personName}` : ''}
+                    </td>
+                    <td className="py-2.5 text-xs text-[#5C5A54] dark:text-[#A8A49B] max-w-xs truncate">
+                      {tx.comment || '—'}
+                    </td>
+                    <td
+                      className={`py-2.5 text-right font-mono text-xs font-semibold tabular-nums ${
+                        tx.type === 'income' || tx.type === 'lending_recovery'
+                          ? 'text-[#2D6A4F] dark:text-[#52B788]'
+                          : tx.type === 'expense'
+                          ? 'text-[#C86D51]'
+                          : 'text-[#1C1B18] dark:text-[#F2EFE9]'
+                      }`}
+                    >
+                      {tx.type === 'income' || tx.type === 'borrowing' || tx.type === 'lending_recovery' ? '+' : '-'}
+                      {formatCurrency(tx.amount, profile.currencySymbol)}
+                    </td>
+                    <td className="py-2.5 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEditTx(tx)}
+                          aria-label="Edit transaction"
+                          className="p-1 text-[#7A7770] hover:text-[#2D6A4F] cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => user && void deleteTransaction(user.uid, tx.id)}
+                          aria-label="Delete transaction"
+                          className="p-1 text-[#7A7770] hover:text-[#B91C1C] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};

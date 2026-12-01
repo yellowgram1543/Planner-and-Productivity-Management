@@ -1,0 +1,6 @@
+{
+  "name": "Folio — Personal Life Management & Productivity System",
+  "description": "A connected daily, weekly, and monthly productivity planner with time-energy task matrix, habits, study and Pomodoro tracking, expense and debt ledger, vocabulary, mood, and life balance reflections.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
