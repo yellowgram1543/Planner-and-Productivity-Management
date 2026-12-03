@@ -52,6 +52,7 @@ export interface Task {
   parentTaskId: string;
   carriedOverCount: number;
   completedAt: string;
+  recurrence?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -109,6 +110,7 @@ export interface Commitment {
   location: string;
   notes: string;
   status: CommitmentStatus;
+  recurrence?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
   createdAt?: unknown;
   updatedAt?: unknown;
 }

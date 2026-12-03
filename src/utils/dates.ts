@@ -221,3 +221,31 @@ export function formatWeekRange(weekStart: string, weekEnd: string): string {
   });
   return `${sStr} – ${eStr}`;
 }
+
+export function matchesRecurrence(
+  baseDateStr: string,
+  recurrence: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly' | undefined,
+  targetDateStr: string
+): boolean {
+  if (baseDateStr === targetDateStr) return true;
+  if (!recurrence || recurrence === 'none') return false;
+  if (targetDateStr < baseDateStr) return false;
+
+  const baseDt = parseDateStr(baseDateStr);
+  const targetDt = parseDateStr(targetDateStr);
+
+  if (recurrence === 'daily') {
+    return targetDateStr >= baseDateStr;
+  }
+  if (recurrence === 'weekly') {
+    return baseDt.getDay() === targetDt.getDay() && targetDateStr >= baseDateStr;
+  }
+  if (recurrence === 'monthly') {
+    return baseDt.getDate() === targetDt.getDate() && targetDateStr >= baseDateStr;
+  }
+  if (recurrence === 'yearly') {
+    return baseDt.getDate() === targetDt.getDate() && baseDt.getMonth() === targetDt.getMonth() && targetDateStr >= baseDateStr;
+  }
+  return false;
+}
+

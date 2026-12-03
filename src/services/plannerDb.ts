@@ -166,6 +166,7 @@ export async function createTask(
       parentTaskId: clip(input.parentTaskId, 128),
       carriedOverCount: input.carriedOverCount ?? 0,
       completedAt: '',
+      recurrence: input.recurrence || 'none',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -192,6 +193,7 @@ export async function updateTask(
       | 'category'
       | 'carriedOverCount'
       | 'completedAt'
+      | 'recurrence'
     >
   >
 ): Promise<void> {
@@ -211,6 +213,7 @@ export async function updateTask(
     if (updates.category !== undefined) payload.category = clip(updates.category, 60) || 'Personal';
     if (updates.carriedOverCount !== undefined) payload.carriedOverCount = Math.min(100, Math.max(0, updates.carriedOverCount));
     if (updates.completedAt !== undefined) payload.completedAt = clip(updates.completedAt, 40);
+    if (updates.recurrence !== undefined) payload.recurrence = updates.recurrence;
     await updateDoc(doc(db, path), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
@@ -341,6 +344,7 @@ export async function createCommitment(
       location: clip(input.location, 160),
       notes: clipKeepSpaces(input.notes, 500),
       status: input.status || 'upcoming',
+      recurrence: input.recurrence || 'none',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -353,7 +357,7 @@ export async function createCommitment(
 export async function updateCommitment(
   uid: string,
   commitmentId: string,
-  updates: Partial<Pick<Commitment, 'title' | 'date' | 'startTime' | 'endTime' | 'location' | 'notes' | 'status'>>
+  updates: Partial<Pick<Commitment, 'title' | 'date' | 'startTime' | 'endTime' | 'location' | 'notes' | 'status' | 'recurrence'>>
 ): Promise<void> {
   const path = `users/${uid}/commitments/${commitmentId}`;
   try {
@@ -365,6 +369,7 @@ export async function updateCommitment(
     if (updates.location !== undefined) payload.location = clip(updates.location, 160);
     if (updates.notes !== undefined) payload.notes = clipKeepSpaces(updates.notes, 500);
     if (updates.status !== undefined) payload.status = updates.status;
+    if (updates.recurrence !== undefined) payload.recurrence = updates.recurrence;
     await updateDoc(doc(db, path), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);

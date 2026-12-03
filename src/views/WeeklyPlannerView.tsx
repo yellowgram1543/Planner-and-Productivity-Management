@@ -6,6 +6,7 @@ import {
   Plus,
   Save,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   CartesianGrid,
@@ -28,12 +29,14 @@ import {
 import {
   createHabit,
   deleteHabit,
+  updateHabit,
   saveDailyEntry,
   saveWeeklyReview,
   upsertHabitLog,
 } from '../services/plannerDb';
 import {
   MOOD_LEVELS,
+  type Habit,
   type HabitFrequency,
   type HabitTrackingType,
 } from '../types/planner';
@@ -176,6 +179,42 @@ export const WeeklyPlannerView: React.FC = () => {
     setHabitUnit('done');
     setHabitType('boolean');
     setShowAddHabit(false);
+  };
+
+  // Edit Habit state
+  const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
+  const [editHabitName, setEditHabitName] = useState('');
+  const [editHabitTarget, setEditHabitTarget] = useState(1);
+  const [editHabitUnit, setEditHabitUnit] = useState('done');
+  const [editHabitType, setEditHabitType] = useState<HabitTrackingType>('boolean');
+  const [editHabitFreq, setEditHabitFreq] = useState<HabitFrequency>('daily');
+  const [editHabitSaving, setEditHabitSaving] = useState(false);
+
+  const openEditHabitModal = (habit: Habit) => {
+    setEditingHabit(habit);
+    setEditHabitName(habit.name);
+    setEditHabitTarget(habit.targetValue);
+    setEditHabitUnit(habit.unit);
+    setEditHabitType(habit.trackingType);
+    setEditHabitFreq(habit.frequency);
+  };
+
+  const handleSaveHabitEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !editingHabit || !editHabitName.trim()) return;
+    setEditHabitSaving(true);
+    try {
+      await updateHabit(user.uid, editingHabit.id, {
+        name: editHabitName.trim(),
+        targetValue: editHabitTarget,
+        unit: editHabitUnit.trim() || 'done',
+        trackingType: editHabitType,
+        frequency: editHabitFreq,
+      });
+      setEditingHabit(null);
+    } finally {
+      setEditHabitSaving(false);
+    }
   };
 
   const handleToggleHabitCell = async (habit: (typeof activeHabits)[number], dateStr: string) => {
@@ -464,14 +503,26 @@ export const WeeklyPlannerView: React.FC = () => {
                               : habit.frequency}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => user && void deleteHabit(user.uid, habit.id)}
-                          aria-label={`Remove ${habit.name}`}
-                          className="opacity-0 group-hover:opacity-100 p-1 text-[#8E8A82] hover:text-[#B91C1C] transition-opacity cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEditHabitModal(habit)}
+                            aria-label={`Edit ${habit.name}`}
+                            className="opacity-0 group-hover:opacity-100 p-1 text-[#7A7770] hover:text-[#1C1B18] dark:hover:text-[#F2EFE9] transition-opacity cursor-pointer"
+                            title="Edit habit"
+                          >
+                            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => user && void deleteHabit(user.uid, habit.id)}
+                            aria-label={`Remove ${habit.name}`}
+                            className="opacity-0 group-hover:opacity-100 p-1 text-[#8E8A82] hover:text-[#B91C1C] transition-opacity cursor-pointer"
+                            title="Delete habit"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </td>
 
@@ -726,6 +777,124 @@ export const WeeklyPlannerView: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Edit Habit Modal */}
+      {editingHabit && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+          onClick={() => setEditingHabit(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg shadow-xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-[#EFECE5] dark:border-[#2A2925] flex items-center justify-between">
+              <h3 className="font-display text-lg font-medium">Edit Habit</h3>
+              <button
+                type="button"
+                onClick={() => setEditingHabit(null)}
+                aria-label="Close modal"
+                className="p-1 rounded hover:bg-[#F3F1EC] dark:hover:bg-[#242320] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={(e) => void handleSaveHabitEdit(e)} className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                  Habit Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  maxLength={100}
+                  value={editHabitName}
+                  onChange={(e) => setEditHabitName(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                    Rule Type
+                  </label>
+                  <select
+                    value={editHabitType}
+                    onChange={(e) => setEditHabitType(e.target.value as HabitTrackingType)}
+                    className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  >
+                    <option value="boolean">Daily check</option>
+                    <option value="min">Minimum target</option>
+                    <option value="max">Maximum limit</option>
+                    <option value="time">By time</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                    Frequency
+                  </label>
+                  <select
+                    value={editHabitFreq}
+                    onChange={(e) => setEditHabitFreq(e.target.value as HabitFrequency)}
+                    className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                    Target Value
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.5"
+                    value={editHabitTarget}
+                    onChange={(e) => setEditHabitTarget(Number(e.target.value) || 1)}
+                    className="w-full px-3 py-2 text-sm font-mono rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                    Unit
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={30}
+                    value={editHabitUnit}
+                    onChange={(e) => setEditHabitUnit(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-[#EFECE5] dark:border-[#2A2925] flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingHabit(null)}
+                  className="px-3.5 py-2 rounded-md border border-[#E4E0D8] dark:border-[#2E2D29] text-xs font-medium hover:bg-[#F3F1EC] dark:hover:bg-[#242320] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editHabitSaving}
+                  className="px-4 py-2 rounded-md bg-[#2D6A4F] hover:bg-[#23533D] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                >
+                  {editHabitSaving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

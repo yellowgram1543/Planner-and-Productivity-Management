@@ -46,6 +46,7 @@ import {
   getTodayStr,
   getWeekdayHeaders,
   getYearMonthStr,
+  matchesRecurrence,
   MONTH_NAMES,
   shiftMonth,
 } from '../utils/dates';
@@ -261,7 +262,12 @@ export const MonthlyPlannerView: React.FC = () => {
   const monthDates = useMemo(() => getMonthDates(selectedYear, selectedMonth), [selectedYear, selectedMonth]);
 
   // Month aggregates (automatic, single source of truth)
-  const monthTasks = useMemo(() => tasks.filter((t) => t.dueDate.startsWith(ym)), [tasks, ym]);
+  const monthTasks = useMemo(() => {
+    return tasks.filter((t) => {
+      if (t.status === 'archived' || t.status === 'cancelled') return false;
+      return monthDates.some((dStr) => matchesRecurrence(t.dueDate, t.recurrence, dStr));
+    });
+  }, [tasks, monthDates]);
   const taskMetrics = useMemo(() => computeTaskMetrics(monthTasks, today), [monthTasks, today]);
   const habitMetrics = useMemo(
     () => computeHabitMetrics(habits, habitLogs, monthDates),
@@ -298,22 +304,24 @@ export const MonthlyPlannerView: React.FC = () => {
   // Per-day task, mood & event indicators for calendar cells
   const dayIndicators = useMemo(() => {
     const map = new Map<string, { total: number; done: number; mood: number }>();
-    for (const t of tasks) {
-      if (t.status === 'archived' || t.status === 'cancelled') continue;
-      const cur = map.get(t.dueDate) || { total: 0, done: 0, mood: 0 };
-      cur.total++;
-      if (t.status === 'completed') cur.done++;
-      map.set(t.dueDate, cur);
-    }
-    for (const [d, entry] of Object.entries(dailyEntries)) {
-      if (entry.moodLevel > 0) {
-        const cur = map.get(d) || { total: 0, done: 0, mood: 0 };
-        cur.mood = entry.moodLevel;
-        map.set(d, cur);
+    for (const dStr of monthDates) {
+      let total = 0;
+      let done = 0;
+      for (const t of tasks) {
+        if (t.status === 'archived' || t.status === 'cancelled') continue;
+        if (matchesRecurrence(t.dueDate, t.recurrence, dStr)) {
+          total++;
+          if (t.status === 'completed') done++;
+        }
+      }
+      const entry = dailyEntries[dStr];
+      const mood = entry?.moodLevel || 0;
+      if (total > 0 || mood > 0) {
+        map.set(dStr, { total, done, mood });
       }
     }
     return map;
-  }, [tasks, dailyEntries]);
+  }, [tasks, dailyEntries, monthDates]);
 
   const sortEvents = (a: Commitment, b: Commitment) => {
     if (a.date !== b.date) return a.date.localeCompare(b.date);
@@ -326,25 +334,32 @@ export const MonthlyPlannerView: React.FC = () => {
 
   const eventsByDate = useMemo(() => {
     const map = new Map<string, Commitment[]>();
-    for (const c of commitments) {
-      if (c.status === 'cancelled') continue;
-      const list = map.get(c.date) || [];
-      list.push(c);
-      map.set(c.date, list);
-    }
-    for (const [, list] of map) {
-      list.sort(sortEvents);
+    for (const dStr of monthDates) {
+      const dayList: Commitment[] = [];
+      for (const c of commitments) {
+        if (c.status === 'cancelled') continue;
+        if (matchesRecurrence(c.date, c.recurrence, dStr)) {
+          dayList.push(c);
+        }
+      }
+      dayList.sort(sortEvents);
+      map.set(dStr, dayList);
     }
     return map;
-  }, [commitments]);
+  }, [commitments, monthDates]);
 
-  const monthEvents = useMemo(
-    () =>
-      commitments
-        .filter((c) => c.date.startsWith(ym) && c.status !== 'cancelled')
-        .sort(sortEvents),
-    [commitments, ym]
-  );
+  const monthEvents = useMemo(() => {
+    const list: Commitment[] = [];
+    for (const dStr of monthDates) {
+      const dayEvs = eventsByDate.get(dStr) || [];
+      for (const ev of dayEvs) {
+        if (!list.some((item) => item.id === ev.id)) {
+          list.push(ev);
+        }
+      }
+    }
+    return list.sort(sortEvents);
+  }, [eventsByDate, monthDates]);
 
   // Event Add / Edit Modal state
   const [eventModalOpen, setEventModalOpen] = useState(false);
@@ -356,6 +371,7 @@ export const MonthlyPlannerView: React.FC = () => {
   const [eventEndTime, setEventEndTime] = useState('10:00');
   const [eventLocation, setEventLocation] = useState('');
   const [eventNotes, setEventNotes] = useState('');
+  const [eventRecurrence, setEventRecurrence] = useState<'none' | 'daily' | 'weekly' | 'monthly' | 'yearly'>('none');
   const [eventStatus, setEventStatus] = useState<CommitmentStatus>('upcoming');
   const [eventSaving, setEventSaving] = useState(false);
   const [eventError, setEventError] = useState<string | null>(null);
@@ -370,6 +386,7 @@ export const MonthlyPlannerView: React.FC = () => {
     setEventEndTime('10:00');
     setEventLocation('');
     setEventNotes('');
+    setEventRecurrence('none');
     setEventStatus('upcoming');
     setEventError(null);
     setEventModalOpen(true);
@@ -385,6 +402,7 @@ export const MonthlyPlannerView: React.FC = () => {
     setEventEndTime(isAllDay ? '10:00' : ev.endTime);
     setEventLocation(ev.location || '');
     setEventNotes(ev.notes || '');
+    setEventRecurrence(ev.recurrence || 'none');
     setEventStatus(ev.status);
     setEventError(null);
     setEventModalOpen(true);
@@ -432,6 +450,7 @@ export const MonthlyPlannerView: React.FC = () => {
           location: eventLocation.trim(),
           notes: eventNotes.trim(),
           status: eventStatus,
+          recurrence: eventRecurrence,
         });
       } else {
         await createCommitment(user.uid, {
@@ -442,6 +461,7 @@ export const MonthlyPlannerView: React.FC = () => {
           location: eventLocation.trim(),
           notes: eventNotes.trim(),
           status: 'upcoming',
+          recurrence: eventRecurrence,
         });
       }
       closeEventModal();
@@ -1265,6 +1285,23 @@ export const MonthlyPlannerView: React.FC = () => {
                   placeholder="Preparation notes or details..."
                   className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29] resize-none"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                  Recurrence Frequency
+                </label>
+                <select
+                  value={eventRecurrence}
+                  onChange={(e) => setEventRecurrence(e.target.value as any)}
+                  className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                >
+                  <option value="none">One-off (Does not repeat)</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="yearly">Yearly (Birthdays, Anniversaries)</option>
+                </select>
               </div>
 
               {editingEvent && (

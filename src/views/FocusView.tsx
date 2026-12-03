@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Bell, Pause, Play, SkipForward, Square } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { usePlanner } from '../context/PlannerContext';
 import { POMODORO_PRESETS } from '../types/planner';
 import { getTodayStr } from '../utils/dates';
@@ -28,10 +29,17 @@ export const FocusView: React.FC = () => {
   );
 
   const today = getTodayStr();
+  const [taskSearch, setTaskSearch] = useState('');
   const activeTasks = useMemo(
     () => tasks.filter((t) => t.status === 'pending' || t.status === 'in_progress'),
     [tasks]
   );
+
+  const filteredActiveTasks = useMemo(() => {
+    if (!taskSearch.trim()) return activeTasks;
+    const q = taskSearch.toLowerCase();
+    return activeTasks.filter((t) => t.title.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+  }, [activeTasks, taskSearch]);
 
   const todayFocusedMin = useMemo(
     () =>
@@ -53,6 +61,20 @@ export const FocusView: React.FC = () => {
     () => [...pomodoroSessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15),
     [pomodoroSessions]
   );
+
+  const dailyFocusChartData = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of pomodoroSessions) {
+      const cur = map.get(s.date) || 0;
+      map.set(s.date, cur + (s.actualFocusedMinutes || 0));
+    }
+    const sortedDates = Array.from(map.keys()).sort();
+    const recentDates = sortedDates.slice(-10);
+    return recentDates.map((d) => ({
+      date: d.slice(5), // MM-DD
+      minutes: map.get(d) || 0,
+    }));
+  }, [pomodoroSessions]);
 
   const progressRatio =
     pomodoro.phaseTotalSeconds > 0
@@ -306,10 +328,28 @@ export const FocusView: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[#EFECE5] dark:border-[#2A2925]">
-              <label className="block text-xs font-medium text-[#5C5A54] dark:text-[#A8A49B] mb-1.5">
-                Link Focus Session to Task
-              </label>
+            <div className="pt-3 border-t border-[#EFECE5] dark:border-[#2A2925] space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-medium text-[#5C5A54] dark:text-[#A8A49B]">
+                  Link Focus Session to Task
+                </label>
+                {activeTasks.length > 0 && (
+                  <span className="text-[10px] font-mono text-[#7A7770]">
+                    {filteredActiveTasks.length} of {activeTasks.length} tasks
+                  </span>
+                )}
+              </div>
+
+              {activeTasks.length > 0 && (
+                <input
+                  type="text"
+                  value={taskSearch}
+                  onChange={(e) => setTaskSearch(e.target.value)}
+                  placeholder="Filter tasks by name or category..."
+                  className="w-full px-2.5 py-1.5 text-xs rounded bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                />
+              )}
+
               <select
                 value={pomodoro.linkedTaskId}
                 onChange={(e) => {
@@ -323,42 +363,40 @@ export const FocusView: React.FC = () => {
                 className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
               >
                 <option value="">General focus session (unlinked)</option>
-                {activeTasks.map((t) => (
+                {filteredActiveTasks.map((t) => (
                   <option key={t.id} value={t.id}>
-                    [{t.dueDate}] {t.title}
+                    [{t.dueDate}] {t.title} ({t.category})
                   </option>
                 ))}
               </select>
             </div>
           </div>
 
-          {/* Session History */}
+          {/* Focus Analytics Chart */}
           <div className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-5 space-y-3">
-            <h2 className="font-display text-lg font-medium border-b border-[#EFECE5] dark:border-[#2A2925] pb-2.5">
-              Recent Focus History
-            </h2>
-            {recentSessions.length === 0 ? (
-              <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B] py-4">
-                Completed focus cycles and logged sessions will appear here automatically.
+            <div className="flex items-center justify-between border-b border-[#EFECE5] dark:border-[#2A2925] pb-2.5">
+              <h2 className="font-display text-lg font-medium">Focus Analytics (Minutes per Day)</h2>
+              <span className="font-mono text-xs text-[#5C5A54] dark:text-[#A8A49B]">Last 10 active days</span>
+            </div>
+            {dailyFocusChartData.length === 0 ? (
+              <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B] py-6 text-center">
+                Complete focus sessions to see your daily analytics chart.
               </p>
             ) : (
-              <ul className="divide-y divide-[#EFECE5] dark:divide-[#2A2925] text-xs">
-                {recentSessions.map((s) => (
-                  <li key={s.id} className="py-2.5 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-medium truncate">
-                        {s.taskTitle || 'General Focus Session'}
-                      </p>
-                      <p className="font-mono text-[11px] text-[#7A7770]">
-                        {s.date} · {s.focusMinutes}m preset · {s.status}
-                      </p>
-                    </div>
-                    <span className="font-mono font-semibold text-[#2D6A4F] dark:text-[#52B788] shrink-0 tabular-nums">
-                      {s.actualFocusedMinutes} min
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <div className="h-52 pt-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={dailyFocusChartData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.18} />
+                    <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} />
+                    <Tooltip
+                      formatter={(val) => [`${val} minutes`, 'Focused Time']}
+                      labelStyle={{ fontSize: 12 }}
+                    />
+                    <Bar dataKey="minutes" fill="#2D6A4F" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             )}
           </div>
         </div>

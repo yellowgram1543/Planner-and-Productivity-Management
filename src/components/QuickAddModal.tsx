@@ -229,9 +229,8 @@ export const QuickAddModal: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                  min={5}
+                  min={1}
                   max={720}
-                  step={5}
                   value={estimatedMinutes}
                   onChange={(e) => setEstimatedMinutes(Number(e.target.value) || 30)}
                   className="w-full px-2.5 py-2 text-sm font-mono tabular-nums rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"

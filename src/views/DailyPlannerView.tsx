@@ -13,6 +13,7 @@ import {
   Save,
   SkipForward,
   Trash2,
+  X,
 } from 'lucide-react';
 import { usePlanner } from '../context/PlannerContext';
 import {
@@ -46,6 +47,7 @@ import {
   formatWeekdayShort,
   getTodayStr,
   getWeekBounds,
+  matchesRecurrence,
   shiftDate,
 } from '../utils/dates';
 
@@ -71,7 +73,7 @@ export const DailyPlannerView: React.FC = () => {
   );
 
   const dayTasks = useMemo(
-    () => tasks.filter((t) => t.dueDate === selectedDate && t.status !== 'archived'),
+    () => tasks.filter((t) => t.status !== 'archived' && matchesRecurrence(t.dueDate, t.recurrence, selectedDate)),
     [tasks, selectedDate]
   );
   const taskMetrics = useMemo(() => computeTaskMetrics(dayTasks, selectedDate), [dayTasks, selectedDate]);
@@ -109,7 +111,7 @@ export const DailyPlannerView: React.FC = () => {
   const dayCommitments = useMemo(
     () =>
       commitments
-        .filter((c) => c.date === selectedDate)
+        .filter((c) => c.status !== 'cancelled' && matchesRecurrence(c.date, c.recurrence, selectedDate))
         .sort((a, b) => a.startTime.localeCompare(b.startTime)),
     [commitments, selectedDate]
   );
@@ -329,6 +331,39 @@ export const DailyPlannerView: React.FC = () => {
     });
   };
 
+  // Edit Task Modal state
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [editTaskTitle, setEditTaskTitle] = useState('');
+  const [editTaskMinutes, setEditTaskMinutes] = useState(30);
+  const [editTaskPriority, setEditTaskPriority] = useState<TaskPriority>('medium');
+  const [editTaskCategory, setEditTaskCategory] = useState('Study');
+  const [editTaskSaving, setEditTaskSaving] = useState(false);
+
+  const openEditTaskModal = (task: Task) => {
+    setEditingTask(task);
+    setEditTaskTitle(task.title);
+    setEditTaskMinutes(task.estimatedMinutes);
+    setEditTaskPriority(task.priority);
+    setEditTaskCategory(task.category || 'Study');
+  };
+
+  const handleSaveTaskEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !editingTask || !editTaskTitle.trim()) return;
+    setEditTaskSaving(true);
+    try {
+      await updateTask(user.uid, editingTask.id, {
+        title: editTaskTitle.trim(),
+        estimatedMinutes: Math.min(1440, Math.max(1, Number(editTaskMinutes) || 30)),
+        priority: editTaskPriority,
+        category: editTaskCategory,
+      });
+      setEditingTask(null);
+    } finally {
+      setEditTaskSaving(false);
+    }
+  };
+
   const totalCircles = Math.max(8, Math.ceil(studyTarget));
   const filledStudyHours = Math.floor(studyMetrics.totalHours);
 
@@ -467,9 +502,8 @@ export const DailyPlannerView: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-2">
                         <input
                           type="number"
-                          min={5}
+                          min={1}
                           max={720}
-                          step={5}
                           value={newTaskMinutes}
                           onChange={(e) => setNewTaskMinutes(Number(e.target.value) || 30)}
                           className="w-20 px-2 py-1 text-xs font-mono rounded bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29]"
@@ -563,9 +597,19 @@ export const DailyPlannerView: React.FC = () => {
                               </select>
                               <button
                                 type="button"
+                                onClick={() => openEditTaskModal(task)}
+                                aria-label={`Edit ${task.title}`}
+                                className="p-1 text-[#7A7770] hover:text-[#1C1B18] dark:hover:text-[#F2EFE9] cursor-pointer"
+                                title="Edit task"
+                              >
+                                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => user && void deleteTask(user.uid, task.id)}
                                 aria-label={`Delete ${task.title}`}
                                 className="p-1 text-[#8E8A82] hover:text-[#B91C1C] cursor-pointer"
+                                title="Delete task"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -581,6 +625,113 @@ export const DailyPlannerView: React.FC = () => {
           })}
         </div>
       </section>
+
+      {/* Edit Task Modal */}
+      {editingTask && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+          onClick={() => setEditingTask(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg shadow-xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-[#EFECE5] dark:border-[#2A2925] flex items-center justify-between">
+              <h3 className="font-display text-lg font-medium">Edit Task</h3>
+              <button
+                type="button"
+                onClick={() => setEditingTask(null)}
+                aria-label="Close modal"
+                className="p-1 rounded hover:bg-[#F3F1EC] dark:hover:bg-[#242320] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={(e) => void handleSaveTaskEdit(e)} className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                  Task Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  maxLength={200}
+                  value={editTaskTitle}
+                  onChange={(e) => setEditTaskTitle(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                    Estimated Minutes
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={1440}
+                    required
+                    value={editTaskMinutes}
+                    onChange={(e) => setEditTaskMinutes(Number(e.target.value) || 30)}
+                    className="w-full px-3 py-2 text-sm font-mono rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                    Priority
+                  </label>
+                  <select
+                    value={editTaskPriority}
+                    onChange={(e) => setEditTaskPriority(e.target.value as TaskPriority)}
+                    className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  >
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                  Category
+                </label>
+                <select
+                  value={editTaskCategory}
+                  onChange={(e) => setEditTaskCategory(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                >
+                  {TASK_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pt-2 border-t border-[#EFECE5] dark:border-[#2A2925] flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingTask(null)}
+                  className="px-3.5 py-2 rounded-md border border-[#E4E0D8] dark:border-[#2E2D29] text-xs font-medium hover:bg-[#F3F1EC] dark:hover:bg-[#242320] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editTaskSaving}
+                  className="px-4 py-2 rounded-md bg-[#2D6A4F] hover:bg-[#23533D] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                >
+                  {editTaskSaving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Study Hours, Self-Care Checklist & Thoughts for the Day (Handwritten Page 1 Lower Half) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -677,7 +828,6 @@ export const DailyPlannerView: React.FC = () => {
                       type="number"
                       min={1}
                       max={1440}
-                      step={5}
                       required
                       value={studyMinutes}
                       onChange={(e) => setStudyMinutes(Number(e.target.value) || 0)}
@@ -751,11 +901,13 @@ export const DailyPlannerView: React.FC = () => {
                   className="flex-1 min-w-[120px] px-2 py-1.5 text-xs rounded bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
                 >
                   <option value="">Link task (optional)</option>
-                  {dayTasks.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
-                    </option>
-                  ))}
+                  {dayTasks
+                    .filter((t) => t.category.toLowerCase() === 'study')
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title}
+                      </option>
+                    ))}
                 </select>
                 <button
                   type="submit"

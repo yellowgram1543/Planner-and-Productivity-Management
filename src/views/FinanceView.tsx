@@ -17,7 +17,7 @@ import {
 import type { DebtAccountType, Transaction, TransactionType } from '../types/planner';
 import { getTodayStr, getWeekBounds, getYearMonthStr } from '../utils/dates';
 
-type PeriodFilter = 'today' | 'week' | 'month' | 'all';
+type PeriodFilter = 'today' | 'week' | 'month' | 'custom_month' | 'all';
 
 const TX_TYPE_LABELS: Record<TransactionType, string> = {
   expense: 'Expense (Spent)',
@@ -57,14 +57,17 @@ export const FinanceView: React.FC = () => {
   const [debtOpening, setDebtOpening] = useState('0');
   const [debtNotes, setDebtNotes] = useState('');
 
+  const [selectedMonthStr, setSelectedMonthStr] = useState(thisMonth);
+
   const periodTransactions = useMemo(() => {
     return transactions.filter((tx) => {
       if (period === 'today') return tx.date === today;
       if (period === 'week') return tx.date >= weekBounds.weekStart && tx.date <= weekBounds.weekEnd;
       if (period === 'month') return tx.date.startsWith(thisMonth);
+      if (period === 'custom_month') return tx.date.startsWith(selectedMonthStr);
       return true;
     });
-  }, [transactions, period, today, weekBounds, thisMonth]);
+  }, [transactions, period, today, weekBounds, thisMonth, selectedMonthStr]);
 
   const summary = useMemo(
     () => computeFinancialSummary(periodTransactions, transactions, debtAccounts),
@@ -183,21 +186,41 @@ export const FinanceView: React.FC = () => {
           </h1>
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-md bg-[#EFECE5] dark:bg-[#242320] shrink-0">
-          {(['today', 'week', 'month', 'all'] as const).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setPeriod(p)}
-              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer capitalize ${
-                period === p
-                  ? 'bg-white dark:bg-[#1C1C1A] text-[#1C1B18] dark:text-[#F2EFE9]'
-                  : 'text-[#5C5A54] dark:text-[#A8A49B]'
-              }`}
-            >
-              {p === 'all' ? 'All Time' : p === 'week' ? 'This Week' : p === 'month' ? 'This Month' : 'Today'}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 p-1 rounded-md bg-[#EFECE5] dark:bg-[#242320]">
+            {(['today', 'week', 'month', 'custom_month', 'all'] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPeriod(p)}
+                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer capitalize ${
+                  period === p
+                    ? 'bg-white dark:bg-[#1C1C1A] text-[#1C1B18] dark:text-[#F2EFE9]'
+                    : 'text-[#5C5A54] dark:text-[#A8A49B]'
+                }`}
+              >
+                {p === 'all'
+                  ? 'All Time'
+                  : p === 'week'
+                  ? 'This Week'
+                  : p === 'month'
+                  ? 'This Month'
+                  : p === 'custom_month'
+                  ? 'Past Month'
+                  : 'Today'}
+              </button>
+            ))}
+          </div>
+
+          {period === 'custom_month' && (
+            <input
+              type="month"
+              value={selectedMonthStr}
+              onChange={(e) => e.target.value && setSelectedMonthStr(e.target.value)}
+              aria-label="Select past month"
+              className="px-2.5 py-1.5 text-xs font-mono rounded-md border border-[#E4E0D8] dark:border-[#2E2D29] bg-white dark:bg-[#1C1C1A]"
+            />
+          )}
         </div>
       </header>
 
