@@ -17,6 +17,8 @@ import {
   DEFAULT_HABITS_SEED,
   DEFAULT_LIFE_RATINGS,
   DEFAULT_SELF_CARE_ITEMS,
+  DEFAULT_TASK_CATEGORIES,
+  DEFAULT_TASK_PILLARS,
   type Commitment,
   type DailyEntry,
   type DebtAccount,
@@ -59,6 +61,8 @@ export async function ensureUserProfileAndDefaults(
       dailyVocabTarget: 5,
       theme: 'light',
       expenseCategories: DEFAULT_EXPENSE_CATEGORIES,
+      taskCategories: DEFAULT_TASK_CATEGORIES,
+      taskPillars: DEFAULT_TASK_PILLARS,
       selfCareItems: DEFAULT_SELF_CARE_ITEMS,
     };
 
@@ -108,6 +112,8 @@ export async function updateUserProfile(
       | 'dailyVocabTarget'
       | 'theme'
       | 'expenseCategories'
+      | 'taskCategories'
+      | 'taskPillars'
       | 'selfCareItems'
     >
   >
@@ -128,6 +134,12 @@ export async function updateUserProfile(
     if (updates.theme !== undefined) sanitized.theme = updates.theme;
     if (updates.expenseCategories !== undefined) {
       sanitized.expenseCategories = updates.expenseCategories.slice(0, 25).map((c) => clip(c, 50)).filter(Boolean);
+    }
+    if (updates.taskCategories !== undefined) {
+      sanitized.taskCategories = updates.taskCategories.slice(0, 25).map((c) => clip(c, 50)).filter(Boolean);
+    }
+    if (updates.taskPillars !== undefined) {
+      sanitized.taskPillars = updates.taskPillars.slice(0, 25).map((p) => clip(p, 50)).filter(Boolean);
     }
     if (updates.selfCareItems !== undefined) {
       sanitized.selfCareItems = updates.selfCareItems.slice(0, 30);
@@ -163,6 +175,7 @@ export async function createTask(
       energyLevel: input.energyLevel,
       quadrant,
       category: clip(input.category || 'Personal', 60) || 'Personal',
+      pillar: clip(input.pillar || 'SDE', 60) || 'SDE',
       parentTaskId: clip(input.parentTaskId, 128),
       carriedOverCount: input.carriedOverCount ?? 0,
       completedAt: '',
@@ -191,6 +204,7 @@ export async function updateTask(
       | 'energyLevel'
       | 'quadrant'
       | 'category'
+      | 'pillar'
       | 'carriedOverCount'
       | 'completedAt'
       | 'recurrence'
@@ -211,6 +225,7 @@ export async function updateTask(
     if (updates.energyLevel !== undefined) payload.energyLevel = updates.energyLevel;
     if (updates.quadrant !== undefined) payload.quadrant = updates.quadrant;
     if (updates.category !== undefined) payload.category = clip(updates.category, 60) || 'Personal';
+    if (updates.pillar !== undefined) payload.pillar = clip(updates.pillar, 60) || 'SDE';
     if (updates.carriedOverCount !== undefined) payload.carriedOverCount = Math.min(100, Math.max(0, updates.carriedOverCount));
     if (updates.completedAt !== undefined) payload.completedAt = clip(updates.completedAt, 40);
     if (updates.recurrence !== undefined) payload.recurrence = updates.recurrence;

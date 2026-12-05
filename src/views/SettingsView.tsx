@@ -43,6 +43,10 @@ export const SettingsView: React.FC = () => {
   const [theme, setTheme] = useState<'light' | 'dark'>(profile.theme);
   const [categories, setCategories] = useState<string[]>(profile.expenseCategories);
   const [newCategory, setNewCategory] = useState('');
+  const [taskCategories, setTaskCategories] = useState<string[]>(profile.taskCategories || ['Study', 'Work', 'Personal']);
+  const [newTaskCategory, setNewTaskCategory] = useState('');
+  const [taskPillars, setTaskPillars] = useState<string[]>(profile.taskPillars || ['SDE', 'ML', 'Course']);
+  const [newTaskPillar, setNewTaskPillar] = useState('');
   const [selfCareItems, setSelfCareItems] = useState<SelfCareItem[]>(profile.selfCareItems);
   const [newSelfCareLabel, setNewSelfCareLabel] = useState('');
   const [newSelfCareGroup, setNewSelfCareGroup] = useState<SelfCareItem['routineGroup']>('evening');
@@ -57,6 +61,8 @@ export const SettingsView: React.FC = () => {
     setDailyVocabTarget(profile.dailyVocabTarget);
     setTheme(profile.theme);
     setCategories(profile.expenseCategories);
+    setTaskCategories(profile.taskCategories || ['Study', 'Work', 'Personal']);
+    setTaskPillars(profile.taskPillars || ['SDE', 'ML', 'Course']);
     setSelfCareItems(profile.selfCareItems);
   }, [profile]);
 
@@ -75,6 +81,8 @@ export const SettingsView: React.FC = () => {
         dailyVocabTarget,
         theme,
         expenseCategories: categories,
+        taskCategories,
+        taskPillars,
         selfCareItems,
       });
       setSaved(true);
@@ -89,6 +97,20 @@ export const SettingsView: React.FC = () => {
     if (!clean || categories.includes(clean) || categories.length >= 25) return;
     setCategories((prev) => [...prev, clean]);
     setNewCategory('');
+  };
+
+  const handleAddProfileTaskCategory = () => {
+    const clean = newTaskCategory.trim();
+    if (!clean || taskCategories.includes(clean) || taskCategories.length >= 25) return;
+    setTaskCategories((prev) => [...prev, clean]);
+    setNewTaskCategory('');
+  };
+
+  const handleAddProfileTaskPillar = () => {
+    const clean = newTaskPillar.trim();
+    if (!clean || taskPillars.includes(clean) || taskPillars.length >= 25) return;
+    setTaskPillars((prev) => [...prev, clean]);
+    setNewTaskPillar('');
   };
 
   const handleAddSelfCare = () => {
@@ -297,6 +319,86 @@ export const SettingsView: React.FC = () => {
                   onClick={() => setCategories((prev) => prev.filter((c) => c !== cat))}
                   className="p-1 text-[#8E8A82] hover:text-[#B91C1C] cursor-pointer"
                   aria-label={`Remove ${cat}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Task Category Tags */}
+        <section className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-5 space-y-4">
+          <h2 className="font-display text-lg font-medium border-b border-[#EFECE5] dark:border-[#2A2925] pb-2.5">
+            Task Category Tags
+          </h2>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              maxLength={50}
+              value={newTaskCategory}
+              onChange={(e) => setNewTaskCategory(e.target.value)}
+              placeholder="Add task category (e.g., Study, Work, Personal)..."
+              className="flex-1 px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+            />
+            <button
+              type="button"
+              onClick={handleAddProfileTaskCategory}
+              className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-medium rounded-md border border-[#E4E0D8] dark:border-[#2E2D29] hover:bg-[#F3F1EC] dark:hover:bg-[#242320] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add</span>
+            </button>
+          </div>
+          <div className="divide-y divide-[#EFECE5] dark:divide-[#2A2925]">
+            {taskCategories.map((cat) => (
+              <div key={cat} className="py-2 flex items-center justify-between text-sm">
+                <span>{cat}</span>
+                <button
+                  type="button"
+                  onClick={() => setTaskCategories((prev) => prev.filter((c) => c !== cat))}
+                  className="p-1 text-[#8E8A82] hover:text-[#B91C1C] cursor-pointer"
+                  aria-label={`Remove ${cat}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Task Pillars / Subjects */}
+        <section className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg p-5 space-y-4">
+          <h2 className="font-display text-lg font-medium border-b border-[#EFECE5] dark:border-[#2A2925] pb-2.5">
+            Task Pillars / Subjects (e.g., SDE, ML, Course)
+          </h2>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              maxLength={50}
+              value={newTaskPillar}
+              onChange={(e) => setNewTaskPillar(e.target.value)}
+              placeholder="Add pillar / subject (e.g., SDE, ML, Course)..."
+              className="flex-1 px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+            />
+            <button
+              type="button"
+              onClick={handleAddProfileTaskPillar}
+              className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-medium rounded-md border border-[#E4E0D8] dark:border-[#2E2D29] hover:bg-[#F3F1EC] dark:hover:bg-[#242320] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add</span>
+            </button>
+          </div>
+          <div className="divide-y divide-[#EFECE5] dark:divide-[#2A2925]">
+            {taskPillars.map((pillar) => (
+              <div key={pillar} className="py-2 flex items-center justify-between text-sm">
+                <span>{pillar}</span>
+                <button
+                  type="button"
+                  onClick={() => setTaskPillars((prev) => prev.filter((p) => p !== pillar))}
+                  className="p-1 text-[#8E8A82] hover:text-[#B91C1C] cursor-pointer"
+                  aria-label={`Remove ${pillar}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

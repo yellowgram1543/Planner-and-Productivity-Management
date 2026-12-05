@@ -154,7 +154,7 @@ export const WeeklyPlannerView: React.FC = () => {
     setWeeklyGoal(existingReview?.weeklyGoal || '');
     setEndReflection(existingReview?.endReflection || '');
     setSavedReview(false);
-  }, [bounds.weekStart, existingReview]);
+  }, [bounds.weekStart]);
 
   // Add Habit form
   const [showAddHabit, setShowAddHabit] = useState(false);
@@ -572,6 +572,7 @@ export const WeeklyPlannerView: React.FC = () => {
             maxLength={1000}
             value={focusAttention}
             onChange={(e) => setFocusAttention(e.target.value)}
+            onBlur={() => void handleSaveReview()}
             placeholder="Main focus points and intentions for the week..."
             className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
           />
@@ -585,6 +586,7 @@ export const WeeklyPlannerView: React.FC = () => {
                 maxLength={600}
                 value={priorities}
                 onChange={(e) => setPriorities(e.target.value)}
+                onBlur={() => void handleSaveReview()}
                 placeholder="1. ... 2. ... 3. ..."
                 className="w-full px-2.5 py-1.5 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
               />
@@ -598,6 +600,7 @@ export const WeeklyPlannerView: React.FC = () => {
                 maxLength={600}
                 value={thingsToAvoid}
                 onChange={(e) => setThingsToAvoid(e.target.value)}
+                onBlur={() => void handleSaveReview()}
                 placeholder="Distractions or traps to sidestep..."
                 className="w-full px-2.5 py-1.5 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
               />
@@ -621,6 +624,7 @@ export const WeeklyPlannerView: React.FC = () => {
               maxLength={1000}
               value={endReflection}
               onChange={(e) => setEndReflection(e.target.value)}
+              onBlur={() => void handleSaveReview()}
               placeholder="Write your end-of-week reflection..."
               className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
             />

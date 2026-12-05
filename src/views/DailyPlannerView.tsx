@@ -160,13 +160,16 @@ export const DailyPlannerView: React.FC = () => {
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskMinutes, setNewTaskMinutes] = useState(30);
   const [newTaskPriority, setNewTaskPriority] = useState<TaskPriority>('medium');
-  const [newTaskCategory, setNewTaskCategory] = useState('Study');
+  const [newTaskCategory, setNewTaskCategory] = useState(profile.taskCategories?.[0] || 'Study');
+  const [newTaskPillar, setNewTaskPillar] = useState(profile.taskPillars?.[0] || 'SDE');
 
   const openQuadrantAdd = (q: TaskQuadrant) => {
     setAddingQuadrant(q);
     setNewTaskTitle('');
     setNewTaskMinutes(q.startsWith('HT') ? 60 : 25);
     setNewTaskPriority('medium');
+    setNewTaskCategory(profile.taskCategories?.[0] || 'Study');
+    setNewTaskPillar(profile.taskPillars?.[0] || 'SDE');
   };
 
   const handleCreateMatrixTask = async (e: React.FormEvent) => {
@@ -183,6 +186,7 @@ export const DailyPlannerView: React.FC = () => {
       energyLevel,
       quadrant: addingQuadrant,
       category: newTaskCategory,
+      pillar: newTaskPillar,
     });
     setNewTaskTitle('');
     setAddingQuadrant(null);
@@ -336,7 +340,8 @@ export const DailyPlannerView: React.FC = () => {
   const [editTaskTitle, setEditTaskTitle] = useState('');
   const [editTaskMinutes, setEditTaskMinutes] = useState(30);
   const [editTaskPriority, setEditTaskPriority] = useState<TaskPriority>('medium');
-  const [editTaskCategory, setEditTaskCategory] = useState('Study');
+  const [editTaskCategory, setEditTaskCategory] = useState(profile.taskCategories?.[0] || 'Study');
+  const [editTaskPillar, setEditTaskPillar] = useState(profile.taskPillars?.[0] || 'SDE');
   const [editTaskSaving, setEditTaskSaving] = useState(false);
 
   const openEditTaskModal = (task: Task) => {
@@ -344,7 +349,8 @@ export const DailyPlannerView: React.FC = () => {
     setEditTaskTitle(task.title);
     setEditTaskMinutes(task.estimatedMinutes);
     setEditTaskPriority(task.priority);
-    setEditTaskCategory(task.category || 'Study');
+    setEditTaskCategory(task.category || profile.taskCategories?.[0] || 'Study');
+    setEditTaskPillar(task.pillar || profile.taskPillars?.[0] || 'SDE');
   };
 
   const handleSaveTaskEdit = async (e: React.FormEvent) => {
@@ -357,6 +363,7 @@ export const DailyPlannerView: React.FC = () => {
         estimatedMinutes: Math.min(1440, Math.max(1, Number(editTaskMinutes) || 30)),
         priority: editTaskPriority,
         category: editTaskCategory,
+        pillar: editTaskPillar,
       });
       setEditingTask(null);
     } finally {
@@ -523,9 +530,20 @@ export const DailyPlannerView: React.FC = () => {
                           onChange={(e) => setNewTaskCategory(e.target.value)}
                           className="px-2 py-1 text-xs rounded bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29]"
                         >
-                          {TASK_CATEGORIES.map((c) => (
+                          {(profile.taskCategories || ['Study', 'Work', 'Personal']).map((c) => (
                             <option key={c} value={c}>
                               {c}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          value={newTaskPillar}
+                          onChange={(e) => setNewTaskPillar(e.target.value)}
+                          className="px-2 py-1 text-xs rounded bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                        >
+                          {(profile.taskPillars || ['SDE', 'ML', 'Course']).map((p) => (
+                            <option key={p} value={p}>
+                              {p}
                             </option>
                           ))}
                         </select>
@@ -695,21 +713,39 @@ export const DailyPlannerView: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
-                  Category
-                </label>
-                <select
-                  value={editTaskCategory}
-                  onChange={(e) => setEditTaskCategory(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
-                >
-                  {TASK_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                    Category
+                  </label>
+                  <select
+                    value={editTaskCategory}
+                    onChange={(e) => setEditTaskCategory(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  >
+                    {(profile.taskCategories || ['Study', 'Work', 'Personal']).map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                    Pillar / Subject
+                  </label>
+                  <select
+                    value={editTaskPillar}
+                    onChange={(e) => setEditTaskPillar(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                  >
+                    {(profile.taskPillars || ['SDE', 'ML', 'Course']).map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="pt-2 border-t border-[#EFECE5] dark:border-[#2A2925] flex items-center justify-end gap-2">

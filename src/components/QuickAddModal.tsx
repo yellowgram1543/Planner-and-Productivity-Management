@@ -33,7 +33,8 @@ export const QuickAddModal: React.FC = () => {
   const [estimatedMinutes, setEstimatedMinutes] = useState(30);
   const [energyLevel, setEnergyLevel] = useState<EnergyLevel>('high');
   const [manualQuadrant, setManualQuadrant] = useState<TaskQuadrant | 'auto'>('auto');
-  const [category, setCategory] = useState('Study');
+  const [category, setCategory] = useState(profile.taskCategories?.[0] || 'Study');
+  const [pillar, setPillar] = useState(profile.taskPillars?.[0] || 'SDE');
 
   // Transaction state
   const [txAmount, setTxAmount] = useState('');
@@ -79,6 +80,7 @@ export const QuickAddModal: React.FC = () => {
         energyLevel,
         quadrant: computedQuadrant,
         category,
+        pillar,
       });
       setTitle('');
       setDescription('');
@@ -277,9 +279,26 @@ export const QuickAddModal: React.FC = () => {
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full px-2.5 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
                 >
-                  {TASK_CATEGORIES.map((c) => (
+                  {(profile.taskCategories || ['Study', 'Work', 'Personal']).map((c) => (
                     <option key={c} value={c}>
                       {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5C5A54] dark:text-[#A8A49B] mb-1">
+                  Pillar / Subject
+                </label>
+                <select
+                  value={pillar}
+                  onChange={(e) => setPillar(e.target.value)}
+                  className="w-full px-2.5 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                >
+                  {(profile.taskPillars || ['SDE', 'ML', 'Course']).map((p) => (
+                    <option key={p} value={p}>
+                      {p}
                     </option>
                   ))}
                 </select>

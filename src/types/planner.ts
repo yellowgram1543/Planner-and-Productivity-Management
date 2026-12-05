@@ -31,6 +31,8 @@ export interface UserProfile {
   dailyVocabTarget: number;
   theme: 'light' | 'dark';
   expenseCategories: string[];
+  taskCategories: string[];
+  taskPillars: string[];
   selfCareItems: SelfCareItem[];
   createdAt?: unknown;
   updatedAt?: unknown;
@@ -49,6 +51,7 @@ export interface Task {
   energyLevel: EnergyLevel;
   quadrant: TaskQuadrant;
   category: string;
+  pillar: string;
   parentTaskId: string;
   carriedOverCount: number;
   completedAt: string;
@@ -343,6 +346,8 @@ export const QUADRANT_META: Record<
 };
 
 export const TASK_CATEGORIES = ['Study', 'Work', 'Personal', 'Health', 'Finance', 'Errands'];
+export const DEFAULT_TASK_CATEGORIES = ['Study', 'Work', 'Personal', 'Health', 'Finance', 'Errands'];
+export const DEFAULT_TASK_PILLARS = ['SDE', 'ML', 'Course'];
 
 export const CURRENCY_OPTIONS = [
   { code: 'INR', symbol: '₹', label: 'INR (₹)' },

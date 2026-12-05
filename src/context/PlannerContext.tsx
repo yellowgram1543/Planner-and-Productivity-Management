@@ -10,6 +10,8 @@ import {
 import {
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_SELF_CARE_ITEMS,
+  DEFAULT_TASK_CATEGORIES,
+  DEFAULT_TASK_PILLARS,
   type AppRoute,
   type Commitment,
   type DailyEntry,
@@ -141,6 +143,8 @@ const DEFAULT_PROFILE: UserProfile = {
   dailyVocabTarget: 5,
   theme: 'light',
   expenseCategories: DEFAULT_EXPENSE_CATEGORIES,
+  taskCategories: DEFAULT_TASK_CATEGORIES,
+  taskPillars: DEFAULT_TASK_PILLARS,
   selfCareItems: DEFAULT_SELF_CARE_ITEMS,
 };
 
@@ -251,6 +255,8 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
               ...DEFAULT_PROFILE,
               ...d,
               expenseCategories: d.expenseCategories?.length ? d.expenseCategories : DEFAULT_EXPENSE_CATEGORIES,
+              taskCategories: d.taskCategories?.length ? d.taskCategories : DEFAULT_TASK_CATEGORIES,
+              taskPillars: d.taskPillars?.length ? d.taskPillars : DEFAULT_TASK_PILLARS,
               selfCareItems: d.selfCareItems?.length ? d.selfCareItems : DEFAULT_SELF_CARE_ITEMS,
             });
           }
