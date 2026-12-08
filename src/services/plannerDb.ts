@@ -10,6 +10,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
@@ -458,6 +459,21 @@ export async function createDebtAccount(
 export async function deleteDebtAccount(uid: string, accountId: string): Promise<void> {
   const path = `users/${uid}/debtAccounts/${accountId}`;
   try {
+    const txSnap = await getDocs(
+      query(
+        collection(db, `users/${uid}/transactions`),
+        where('userId', '==', uid),
+        where('debtAccountId', '==', accountId)
+      )
+    );
+    const docs = txSnap.docs;
+    for (let i = 0; i < docs.length; i += 400) {
+      const batch = writeBatch(db);
+      for (const d of docs.slice(i, i + 400)) {
+        batch.update(d.ref, { debtAccountId: '', updatedAt: serverTimestamp() });
+      }
+      await batch.commit();
+    }
     await deleteDoc(doc(db, path));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);

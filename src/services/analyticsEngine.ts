@@ -142,10 +142,23 @@ export function computeStudyMetrics(
 
 export interface DebtAccountComputed {
   account: DebtAccount;
+  /** Signed opening balance: + means they owe you, − means you owe them. */
   openingBalance: number;
-  newAdditions: number;
-  repayments: number;
+  /** Money that went from you to them (lending + your repayments). */
+  youGave: number;
+  /** Money that came from them to you (borrowing + their recoveries / paying on your behalf). */
+  theyGave: number;
+  /** Signed net balance: + they owe you, − you owe them, 0 settled. */
+  netBalance: number;
+  direction: 'they_owe' | 'you_owe' | 'settled';
+  /** Absolute outstanding amount (always ≥ 0). */
   closingBalance: number;
+}
+
+/** Signed opening balance for a person account (+ = they owe you). */
+export function signedOpening(account: DebtAccount): number {
+  const v = Number(account.openingBalance) || 0;
+  return account.accountType === 'receivable' ? v : -v;
 }
 
 export interface FinancialSummary {
@@ -222,38 +235,40 @@ export function computeFinancialSummary(
     }))
     .sort((a, b) => b.amount - a.amount);
 
-  // Compute exact closing balances for every debt account (Opening + New - Repayments)
+  // One row per person: a single signed net balance.
+  // Lending to someone and borrowing from the same person offset each other.
   const computedAccounts: DebtAccountComputed[] = debtAccounts.map((account) => {
-    let newAdditions = 0;
-    let repayments = 0;
+    let youGave = 0;
+    let theyGave = 0;
 
     for (const tx of allTransactions) {
       if (tx.debtAccountId !== account.id) continue;
       const amt = Number(tx.amount) || 0;
-      if (account.accountType === 'payable') {
-        if (tx.type === 'borrowing') newAdditions += amt;
-        if (tx.type === 'debt_repayment') repayments += amt;
-      } else {
-        if (tx.type === 'lending') newAdditions += amt;
-        if (tx.type === 'lending_recovery') repayments += amt;
-      }
+      if (amt <= 0) continue;
+      if (tx.type === 'lending' || tx.type === 'debt_repayment') youGave += amt;
+      if (tx.type === 'borrowing' || tx.type === 'lending_recovery') theyGave += amt;
     }
 
-    const closingBalance = round2(Math.max(0, account.openingBalance + newAdditions - repayments));
+    const opening = signedOpening(account);
+    const netBalance = round2(opening + youGave - theyGave);
     return {
       account,
-      openingBalance: round2(account.openingBalance),
-      newAdditions: round2(newAdditions),
-      repayments: round2(repayments),
-      closingBalance,
+      openingBalance: round2(opening),
+      youGave: round2(youGave),
+      theyGave: round2(theyGave),
+      netBalance,
+      direction: netBalance > 0.001 ? 'they_owe' : netBalance < -0.001 ? 'you_owe' : 'settled',
+      closingBalance: round2(Math.abs(netBalance)),
     };
   });
 
-  // Also include unlinked borrowing/lending transactions so totals never silently drop
+  // Unlinked borrowing/lending (no person account) still count toward totals.
+  // A transaction whose account was deleted is treated as unlinked too.
+  const accountIds = new Set(debtAccounts.map((a) => a.id));
   let unlinkedPayable = 0;
   let unlinkedReceivable = 0;
   for (const tx of allTransactions) {
-    if (tx.debtAccountId) continue;
+    if (tx.debtAccountId && accountIds.has(tx.debtAccountId)) continue;
     const amt = Number(tx.amount) || 0;
     if (tx.type === 'borrowing') unlinkedPayable += amt;
     if (tx.type === 'debt_repayment') unlinkedPayable -= amt;
@@ -263,16 +278,12 @@ export function computeFinancialSummary(
 
   const outstandingPayable = round2(
     Math.max(0, unlinkedPayable) +
-      computedAccounts
-        .filter((d) => d.account.accountType === 'payable')
-        .reduce((acc, d) => acc + d.closingBalance, 0)
+      computedAccounts.filter((d) => d.netBalance < 0).reduce((acc, d) => acc + d.closingBalance, 0)
   );
 
   const outstandingReceivable = round2(
     Math.max(0, unlinkedReceivable) +
-      computedAccounts
-        .filter((d) => d.account.accountType === 'receivable')
-        .reduce((acc, d) => acc + d.closingBalance, 0)
+      computedAccounts.filter((d) => d.netBalance > 0).reduce((acc, d) => acc + d.closingBalance, 0)
   );
 
   return {
@@ -293,17 +304,18 @@ export function computeFinancialSummary(
 /**
  * Validates financial business rules before persisting a transaction:
  * - Rejects zero/negative amounts
- * - Requires linked debt account for repayments & recoveries
- * - Rejects repayments exceeding outstanding payable / receivable balance
+ * - Repayments & recoveries need a person (selected account or typed name)
+ * Overpaying is allowed: with one net balance per person it simply flips who owes whom.
  */
 export function validateTransactionInput(
   input: {
     amount: number;
     type: TransactionType;
     debtAccountId: string;
+    personName?: string;
     editingTransactionId?: string;
   },
-  allTransactions: Transaction[],
+  _allTransactions: Transaction[],
   debtAccounts: DebtAccount[]
 ): string | null {
   if (!Number.isFinite(input.amount) || input.amount <= 0) {
@@ -314,32 +326,24 @@ export function validateTransactionInput(
   }
 
   if (input.type === 'debt_repayment' || input.type === 'lending_recovery') {
-    if (!input.debtAccountId) {
+    if (!input.debtAccountId && !(input.personName || '').trim()) {
       return input.type === 'debt_repayment'
-        ? 'Select the debt account you are repaying.'
-        : 'Select the lending account you are recovering from.';
+        ? 'Select or type the person you are repaying.'
+        : 'Select or type the person who paid you back.';
     }
-    const account = debtAccounts.find((a) => a.id === input.debtAccountId);
-    if (!account) {
-      return 'Linked debt account was not found.';
-    }
-    if (input.type === 'debt_repayment' && account.accountType !== 'payable') {
-      return 'Debt repayment must be linked to a Payable (money you owe) account.';
-    }
-    if (input.type === 'lending_recovery' && account.accountType !== 'receivable') {
-      return 'Lending recovery must be linked to a Receivable (money owed to you) account.';
-    }
-
-    const otherTxs = allTransactions.filter((t) => t.id !== input.editingTransactionId);
-    const summary = computeFinancialSummary(otherTxs, otherTxs, [account]);
-    const currentOutstanding = summary.debtAccounts[0]?.closingBalance ?? 0;
-
-    if (input.amount > currentOutstanding + 0.001) {
-      return `Repayment (${input.amount.toFixed(2)}) exceeds the outstanding balance (${currentOutstanding.toFixed(2)}) for ${account.personName}.`;
+    if (input.debtAccountId && !debtAccounts.some((a) => a.id === input.debtAccountId)) {
+      return 'Linked person account was not found.';
     }
   }
 
   return null;
+}
+
+/** Find a person account by name (case/space-insensitive), regardless of direction. */
+export function findDebtAccountByName(debtAccounts: DebtAccount[], name: string): DebtAccount | undefined {
+  const key = name.trim().replace(/\s+/g, ' ').toLowerCase();
+  if (!key) return undefined;
+  return debtAccounts.find((a) => a.personName.trim().replace(/\s+/g, ' ').toLowerCase() === key);
 }
 
 export function computeLifeBalanceAverage(ratings: LifeRatings): number {

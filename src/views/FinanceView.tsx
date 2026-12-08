@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { usePlanner } from '../context/PlannerContext';
 import {
   computeFinancialSummary,
+  findDebtAccountByName,
   formatCurrency,
   validateTransactionInput,
 } from '../services/analyticsEngine';
@@ -70,7 +71,7 @@ export const FinanceView: React.FC = () => {
     e.preventDefault();
     if (!user || !settleAccount) return;
     const numAmt = Number(settleAmount);
-    const txType: TransactionType = settleAccount.account.accountType === 'payable' ? 'debt_repayment' : 'lending_recovery';
+    const txType: TransactionType = settleAccount.netBalance < 0 ? 'debt_repayment' : 'lending_recovery';
 
     const err = validateTransactionInput(
       {
@@ -93,7 +94,7 @@ export const FinanceView: React.FC = () => {
         date: settleDate,
         amount: numAmt,
         type: txType,
-        category: settleAccount.account.accountType === 'payable' ? 'Debt Repayment' : 'Lending Recovery',
+        category: TX_TYPE_LABELS[txType],
         comment: settleComment.trim() || `Settlement for ${settleAccount.account.personName}`,
         personName: settleAccount.account.personName,
         debtAccountId: settleAccount.account.id,
@@ -112,6 +113,7 @@ export const FinanceView: React.FC = () => {
   const [debtType, setDebtType] = useState<DebtAccountType>('payable');
   const [debtOpening, setDebtOpening] = useState('0');
   const [debtNotes, setDebtNotes] = useState('');
+  const [debtFormError, setDebtFormError] = useState<string | null>(null);
 
   const [selectedMonthStr, setSelectedMonthStr] = useState(thisMonth);
 
@@ -136,13 +138,10 @@ export const FinanceView: React.FC = () => {
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [periodTransactions, typeFilter]);
 
-  const compatibleDebtAccounts = useMemo(() => {
-    return summary.debtAccounts.filter((d) => {
-      if (type === 'borrowing' || type === 'debt_repayment') return d.account.accountType === 'payable';
-      if (type === 'lending' || type === 'lending_recovery') return d.account.accountType === 'receivable';
-      return false;
-    });
-  }, [summary.debtAccounts, type]);
+  const compatibleDebtAccounts = useMemo(
+    () => [...summary.debtAccounts].sort((a, b) => a.account.personName.localeCompare(b.account.personName)),
+    [summary.debtAccounts]
+  );
 
   const resetTxForm = () => {
     setEditingTxId(null);
@@ -178,6 +177,7 @@ export const FinanceView: React.FC = () => {
         amount: numAmt,
         type,
         debtAccountId,
+        personName,
         editingTransactionId: editingTxId || undefined,
       },
       transactions,
@@ -202,9 +202,9 @@ export const FinanceView: React.FC = () => {
             resolvedPersonName = linked.personName;
           }
         } else if (resolvedPersonName) {
-          const existing = debtAccounts.find(
-            (a) => a.personName.toLowerCase() === resolvedPersonName.toLowerCase()
-          );
+          // Match the person by name whichever direction their account was opened in,
+          // so lending to and borrowing from the same person share one ledger row.
+          const existing = findDebtAccountByName(debtAccounts, resolvedPersonName);
           if (existing) {
             resolvedDebtAccountId = existing.id;
             resolvedPersonName = existing.personName;
@@ -219,6 +219,9 @@ export const FinanceView: React.FC = () => {
             resolvedDebtAccountId = newId;
           }
         }
+      } else {
+        resolvedDebtAccountId = '';
+        resolvedPersonName = '';
       }
 
       const payload = {
@@ -246,6 +249,12 @@ export const FinanceView: React.FC = () => {
   const handleAddDebtAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !debtPerson.trim()) return;
+    const dup = findDebtAccountByName(debtAccounts, debtPerson);
+    if (dup) {
+      setDebtFormError(`${dup.personName} is already in the ledger. Record a transaction against them instead.`);
+      return;
+    }
+    setDebtFormError(null);
     await createDebtAccount(user.uid, {
       personName: debtPerson.trim(),
       accountType: debtType,
@@ -449,9 +458,7 @@ export const FinanceView: React.FC = () => {
               <div className="space-y-2.5">
                 <div>
                   <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">
-                    {type === 'borrowing' || type === 'debt_repayment'
-                      ? 'Payable Account (To Give)'
-                      : 'Receivable Account (To Take)'}
+                    Person
                   </label>
                   <select
                     value={debtAccountId}
@@ -459,29 +466,34 @@ export const FinanceView: React.FC = () => {
                     className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
                   >
                     <option value="">
-                      {type === 'debt_repayment' || type === 'lending_recovery'
-                        ? 'Select account (required for repayment)...'
-                        : 'Optional — link to person account'}
+                      {compatibleDebtAccounts.length === 0
+                        ? 'No people yet — type a name below'
+                        : 'Select person, or type a new name below...'}
                     </option>
                     {compatibleDebtAccounts.map((item) => (
                       <option key={item.account.id} value={item.account.id}>
-                        {item.account.personName} — Balance: {formatCurrency(item.closingBalance, profile.currencySymbol)}
+                        {item.account.personName} —{' '}
+                        {item.direction === 'they_owe'
+                          ? `owes you ${formatCurrency(item.closingBalance, profile.currencySymbol)}`
+                          : item.direction === 'you_owe'
+                            ? `you owe ${formatCurrency(item.closingBalance, profile.currencySymbol)}`
+                            : 'settled'}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                {!debtAccountId && (type === 'borrowing' || type === 'lending') && (
+                {!debtAccountId && (
                   <div>
                     <label className="block text-xs text-[#5C5A54] dark:text-[#A8A49B] mb-1">
-                      Person name (if unlinked)
+                      New person name
                     </label>
                     <input
                       type="text"
                       maxLength={100}
                       value={personName}
                       onChange={(e) => setPersonName(e.target.value)}
-                      placeholder="Person involved"
+                      placeholder="Added to the ledger automatically"
                       className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
                     />
                   </div>
@@ -561,8 +573,8 @@ export const FinanceView: React.FC = () => {
                     onChange={(e) => setDebtType(e.target.value as DebtAccountType)}
                     className="w-full px-2.5 py-1.5 text-sm rounded bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29]"
                   >
-                    <option value="payable">To Give (I owe)</option>
-                    <option value="receivable">To Take (Owes me)</option>
+                    <option value="payable">I owe them</option>
+                    <option value="receivable">They owe me</option>
                   </select>
                 </div>
                 <div>
@@ -584,6 +596,9 @@ export const FinanceView: React.FC = () => {
                 >
                   Save Account
                 </button>
+                {debtFormError && (
+                  <p className="sm:col-span-4 text-xs text-[#B91C1C] dark:text-[#F87171]">{debtFormError}</p>
+                )}
               </form>
             )}
 
@@ -597,11 +612,10 @@ export const FinanceView: React.FC = () => {
                   <thead>
                     <tr className="border-b border-[#EFECE5] dark:border-[#2A2925] text-[#7A7770]">
                       <th className="py-2 text-left font-medium">Person</th>
-                      <th className="py-2 text-left font-medium">Direction</th>
                       <th className="py-2 text-right font-medium">Opening</th>
-                      <th className="py-2 text-right font-medium">Added</th>
-                      <th className="py-2 text-right font-medium">Repaid</th>
-                      <th className="py-2 text-right font-medium">Closing</th>
+                      <th className="py-2 text-right font-medium">You gave</th>
+                      <th className="py-2 text-right font-medium">They gave</th>
+                      <th className="py-2 text-right font-medium">Balance</th>
                       <th className="py-2 w-8" />
                     </tr>
                   </thead>
@@ -609,37 +623,40 @@ export const FinanceView: React.FC = () => {
                     {summary.debtAccounts.map((d) => (
                       <tr key={d.account.id}>
                         <td className="py-2.5 font-sans font-medium">{d.account.personName}</td>
-                        <td className="py-2.5 font-sans text-[#5C5A54] dark:text-[#A8A49B]">
-                          {d.account.accountType === 'payable' ? 'To give' : 'To take'}
-                        </td>
                         <td className="py-2.5 text-right">{formatCurrency(d.openingBalance, profile.currencySymbol)}</td>
-                        <td className="py-2.5 text-right">{formatCurrency(d.newAdditions, profile.currencySymbol)}</td>
-                        <td className="py-2.5 text-right text-[#2D6A4F] dark:text-[#52B788]">
-                          {formatCurrency(d.repayments, profile.currencySymbol)}
-                        </td>
+                        <td className="py-2.5 text-right">{formatCurrency(d.youGave, profile.currencySymbol)}</td>
+                        <td className="py-2.5 text-right">{formatCurrency(d.theyGave, profile.currencySymbol)}</td>
                         <td
                           className={`py-2.5 text-right font-semibold ${
-                            d.closingBalance > 0
-                              ? d.account.accountType === 'payable'
-                                ? 'text-[#B91C1C] dark:text-[#F87171]'
-                                : 'text-[#6D597A] dark:text-[#C5B3D6]'
-                              : 'text-[#2D6A4F]'
+                            d.direction === 'you_owe'
+                              ? 'text-[#B91C1C] dark:text-[#F87171]'
+                              : d.direction === 'they_owe'
+                                ? 'text-[#6D597A] dark:text-[#C5B3D6]'
+                                : 'text-[#2D6A4F]'
                           }`}
                         >
                           {formatCurrency(d.closingBalance, profile.currencySymbol)}
+                          <span className="block font-sans font-normal text-[10px] text-[#7A7770]">
+                            {d.direction === 'you_owe' ? 'you owe' : d.direction === 'they_owe' ? 'owes you' : 'settled'}
+                          </span>
                         </td>
                         <td className="py-2.5 text-right">
                           <div className="inline-flex items-center gap-1.5 justify-end">
                             <button
                               type="button"
                               onClick={() => openSettleModal(d)}
-                              className="px-2 py-1 text-[11px] font-medium rounded bg-[#2D6A4F]/10 text-[#2D6A4F] dark:text-[#52B788] hover:bg-[#2D6A4F]/20 cursor-pointer"
+                              disabled={d.direction === 'settled'}
+                              className="px-2 py-1 text-[11px] font-medium rounded bg-[#2D6A4F]/10 text-[#2D6A4F] dark:text-[#52B788] hover:bg-[#2D6A4F]/20 cursor-pointer disabled:opacity-40 disabled:cursor-default"
                             >
                               Settle
                             </button>
                             <button
                               type="button"
-                              onClick={() => user && void deleteDebtAccount(user.uid, d.account.id)}
+                              onClick={() => {
+                                if (user && window.confirm(`Remove ${d.account.personName} from the ledger? Their transactions are kept but unlinked.`)) {
+                                  void deleteDebtAccount(user.uid, d.account.id);
+                                }
+                              }}
                               aria-label={`Delete ${d.account.personName}`}
                               className="p-1 text-[#8E8A82] hover:text-[#B91C1C] cursor-pointer"
                             >
@@ -778,10 +795,10 @@ export const FinanceView: React.FC = () => {
             <div className="flex items-center justify-between border-b border-[#EFECE5] dark:border-[#2A2925] pb-3">
               <div>
                 <h3 className="font-display text-lg font-medium">
-                  Settle Debt: {settleAccount.account.personName}
+                  Settle up: {settleAccount.account.personName}
                 </h3>
                 <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B]">
-                  {settleAccount.account.accountType === 'payable' ? 'Payable (Money you owe)' : 'Receivable (Money owed to you)'} · Outstanding: {formatCurrency(settleAccount.closingBalance, profile.currencySymbol)}
+                  {settleAccount.netBalance < 0 ? 'You owe them' : 'They owe you'} · Outstanding: {formatCurrency(settleAccount.closingBalance, profile.currencySymbol)}
                 </p>
               </div>
               <button

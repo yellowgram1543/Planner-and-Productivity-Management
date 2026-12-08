@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { usePlanner } from '../context/PlannerContext';
-import { classifyTaskQuadrant, validateTransactionInput } from '../services/analyticsEngine';
+import { classifyTaskQuadrant, findDebtAccountByName, validateTransactionInput } from '../services/analyticsEngine';
 import { createTask, createTransaction, createDebtAccount } from '../services/plannerDb';
 import {
   QUADRANT_META,
@@ -97,7 +97,7 @@ export const QuickAddModal: React.FC = () => {
     e.preventDefault();
     const numericAmount = Number(txAmount);
     const validationErr = validateTransactionInput(
-      { amount: numericAmount, type: txType, debtAccountId: txDebtId },
+      { amount: numericAmount, type: txType, debtAccountId: txDebtId, personName: txPerson },
       transactions,
       debtAccounts
     );
@@ -119,9 +119,7 @@ export const QuickAddModal: React.FC = () => {
             resolvedPerson = linked.personName;
           }
         } else if (resolvedPerson) {
-          const existing = debtAccounts.find(
-            (a) => a.personName.toLowerCase() === resolvedPerson.toLowerCase()
-          );
+          const existing = findDebtAccountByName(debtAccounts, resolvedPerson);
           if (existing) {
             resolvedDebtId = existing.id;
             resolvedPerson = existing.personName;
@@ -159,11 +157,7 @@ export const QuickAddModal: React.FC = () => {
     }
   };
 
-  const filteredDebtAccounts = debtAccounts.filter((a) => {
-    if (txType === 'borrowing' || txType === 'debt_repayment') return a.accountType === 'payable';
-    if (txType === 'lending' || txType === 'lending_recovery') return a.accountType === 'receivable';
-    return false;
-  });
+  const filteredDebtAccounts = [...debtAccounts].sort((a, b) => a.personName.localeCompare(b.personName));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45">
@@ -449,7 +443,7 @@ export const QuickAddModal: React.FC = () => {
               ) : (
                 <div>
                   <label className="block text-xs font-medium text-[#5C5A54] dark:text-[#A8A49B] mb-1">
-                    Linked debt / loan account
+                    Person
                   </label>
                   <select
                     value={txDebtId}
@@ -458,11 +452,11 @@ export const QuickAddModal: React.FC = () => {
                     className="w-full px-2.5 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29] disabled:opacity-50"
                   >
                     <option value="">
-                      {txType === 'income' ? 'Not applicable' : 'Select person account...'}
+                      {txType === 'income' ? 'Not applicable' : 'Select person, or type a new name below...'}
                     </option>
                     {filteredDebtAccounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
-                        {acc.personName} ({acc.accountType === 'payable' ? 'To give' : 'To take'})
+                        {acc.personName}
                       </option>
                     ))}
                   </select>
@@ -473,14 +467,14 @@ export const QuickAddModal: React.FC = () => {
             {txType !== 'expense' && txType !== 'income' && !txDebtId && (
               <div>
                 <label className="block text-xs font-medium text-[#5C5A54] dark:text-[#A8A49B] mb-1">
-                  Person name (optional if unlinked)
+                  New person name
                 </label>
                 <input
                   type="text"
                   maxLength={100}
                   value={txPerson}
                   onChange={(e) => setTxPerson(e.target.value)}
-                  placeholder="Who is involved?"
+                  placeholder="Added to the ledger automatically"
                   className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
                 />
               </div>
