@@ -50,6 +50,62 @@ export const FinanceView: React.FC = () => {
   const [txError, setTxError] = useState<string | null>(null);
   const [txSubmitting, setTxSubmitting] = useState(false);
 
+  // Debt Settlement Modal state
+  const [settleAccount, setSettleAccount] = useState<import('../services/analyticsEngine').DebtAccountComputed | null>(null);
+  const [settleAmount, setSettleAmount] = useState('');
+  const [settleDate, setSettleDate] = useState(today);
+  const [settleComment, setSettleComment] = useState('');
+  const [settleSubmitting, setSettleSubmitting] = useState(false);
+  const [settleError, setSettleError] = useState<string | null>(null);
+
+  const openSettleModal = (d: import('../services/analyticsEngine').DebtAccountComputed) => {
+    setSettleAccount(d);
+    setSettleAmount(String(d.closingBalance));
+    setSettleDate(today);
+    setSettleComment(`Settlement for ${d.account.personName}`);
+    setSettleError(null);
+  };
+
+  const handleSettleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !settleAccount) return;
+    const numAmt = Number(settleAmount);
+    const txType: TransactionType = settleAccount.account.accountType === 'payable' ? 'debt_repayment' : 'lending_recovery';
+
+    const err = validateTransactionInput(
+      {
+        amount: numAmt,
+        type: txType,
+        debtAccountId: settleAccount.account.id,
+      },
+      transactions,
+      debtAccounts
+    );
+    if (err) {
+      setSettleError(err);
+      return;
+    }
+
+    setSettleSubmitting(true);
+    setSettleError(null);
+    try {
+      await createTransaction(user.uid, {
+        date: settleDate,
+        amount: numAmt,
+        type: txType,
+        category: settleAccount.account.accountType === 'payable' ? 'Debt Repayment' : 'Lending Recovery',
+        comment: settleComment.trim() || `Settlement for ${settleAccount.account.personName}`,
+        personName: settleAccount.account.personName,
+        debtAccountId: settleAccount.account.id,
+      });
+      setSettleAccount(null);
+    } catch (e2) {
+      setSettleError(e2 instanceof Error ? e2.message : 'Unable to record settlement.');
+    } finally {
+      setSettleSubmitting(false);
+    }
+  };
+
   // New Debt Account form (Opening / Before Debt tracking)
   const [showAddDebt, setShowAddDebt] = useState(false);
   const [debtPerson, setDebtPerson] = useState('');
@@ -135,15 +191,44 @@ export const FinanceView: React.FC = () => {
     setTxSubmitting(true);
     setTxError(null);
     try {
-      const linked = debtAccounts.find((a) => a.id === debtAccountId);
+      let resolvedDebtAccountId = debtAccountId;
+      let resolvedPersonName = personName.trim();
+      const isDebtType = type === 'borrowing' || type === 'lending' || type === 'debt_repayment' || type === 'lending_recovery';
+
+      if (isDebtType) {
+        if (resolvedDebtAccountId) {
+          const linked = debtAccounts.find((a) => a.id === resolvedDebtAccountId);
+          if (linked) {
+            resolvedPersonName = linked.personName;
+          }
+        } else if (resolvedPersonName) {
+          const existing = debtAccounts.find(
+            (a) => a.personName.toLowerCase() === resolvedPersonName.toLowerCase()
+          );
+          if (existing) {
+            resolvedDebtAccountId = existing.id;
+            resolvedPersonName = existing.personName;
+          } else {
+            const accountType = (type === 'borrowing' || type === 'debt_repayment') ? 'payable' : 'receivable';
+            const newId = await createDebtAccount(user.uid, {
+              personName: resolvedPersonName,
+              accountType,
+              openingBalance: 0,
+              notes: '',
+            });
+            resolvedDebtAccountId = newId;
+          }
+        }
+      }
+
       const payload = {
         date,
         amount: numAmt,
         type,
         category: type === 'expense' ? category : TX_TYPE_LABELS[type],
         comment: comment.trim(),
-        personName: linked?.personName || personName.trim(),
-        debtAccountId,
+        personName: resolvedPersonName,
+        debtAccountId: resolvedDebtAccountId,
       };
       if (editingTxId) {
         await updateTransaction(user.uid, editingTxId, payload);
@@ -544,14 +629,23 @@ export const FinanceView: React.FC = () => {
                           {formatCurrency(d.closingBalance, profile.currencySymbol)}
                         </td>
                         <td className="py-2.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => user && void deleteDebtAccount(user.uid, d.account.id)}
-                            aria-label={`Delete ${d.account.personName}`}
-                            className="p-1 text-[#8E8A82] hover:text-[#B91C1C] cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="inline-flex items-center gap-1.5 justify-end">
+                            <button
+                              type="button"
+                              onClick={() => openSettleModal(d)}
+                              className="px-2 py-1 text-[11px] font-medium rounded bg-[#2D6A4F]/10 text-[#2D6A4F] dark:text-[#52B788] hover:bg-[#2D6A4F]/20 cursor-pointer"
+                            >
+                              Settle
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => user && void deleteDebtAccount(user.uid, d.account.id)}
+                              aria-label={`Delete ${d.account.personName}`}
+                              className="p-1 text-[#8E8A82] hover:text-[#B91C1C] cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -676,6 +770,98 @@ export const FinanceView: React.FC = () => {
           </div>
         )}
       </section>
+
+      {/* Debt Settlement Modal */}
+      {settleAccount && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45">
+          <div className="bg-white dark:bg-[#1C1C1A] border border-[#E4E0D8] dark:border-[#2E2D29] rounded-lg shadow-xl w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EFECE5] dark:border-[#2A2925] pb-3">
+              <div>
+                <h3 className="font-display text-lg font-medium">
+                  Settle Debt: {settleAccount.account.personName}
+                </h3>
+                <p className="text-xs text-[#5C5A54] dark:text-[#A8A49B]">
+                  {settleAccount.account.accountType === 'payable' ? 'Payable (Money you owe)' : 'Receivable (Money owed to you)'} · Outstanding: {formatCurrency(settleAccount.closingBalance, profile.currencySymbol)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSettleAccount(null)}
+                className="p-1 text-[#8E8A82] hover:text-[#2A2925] dark:hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {settleError && (
+              <div className="p-3 rounded-md bg-[#FEE2E2]/60 dark:bg-[#7F1D1D]/30 border border-[#F87171]/40 text-xs text-[#B91C1C] dark:text-[#F87171]">
+                {settleError}
+              </div>
+            )}
+
+            <form onSubmit={handleSettleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                  Settlement Amount ({profile.currencySymbol})
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0.01}
+                  required
+                  value={settleAmount}
+                  onChange={(e) => setSettleAmount(e.target.value)}
+                  className="w-full px-3 py-2 text-sm font-mono rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                  Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={settleDate}
+                  onChange={(e) => setSettleDate(e.target.value)}
+                  className="w-full px-3 py-2 text-sm font-mono rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#44423D] dark:text-[#C5C1B8] mb-1">
+                  Comment / Note
+                </label>
+                <input
+                  type="text"
+                  maxLength={400}
+                  value={settleComment}
+                  onChange={(e) => setSettleComment(e.target.value)}
+                  placeholder="e.g., Full settlement transferred via UPI..."
+                  className="w-full px-3 py-2 text-sm rounded-md bg-[#FAF9F6] dark:bg-[#141413] border border-[#E4E0D8] dark:border-[#2E2D29]"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-[#EFECE5] dark:border-[#2A2925] flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSettleAccount(null)}
+                  className="px-3.5 py-2 rounded-md border border-[#E4E0D8] dark:border-[#2E2D29] text-xs font-medium hover:bg-[#F3F1EC] dark:hover:bg-[#242320] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={settleSubmitting}
+                  className="px-4 py-2 rounded-md bg-[#2D6A4F] hover:bg-[#23533D] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                >
+                  {settleSubmitting ? 'Processing...' : 'Confirm Settlement'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

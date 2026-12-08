@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { usePlanner } from '../context/PlannerContext';
 import { classifyTaskQuadrant, validateTransactionInput } from '../services/analyticsEngine';
-import { createTask, createTransaction } from '../services/plannerDb';
+import { createTask, createTransaction, createDebtAccount } from '../services/plannerDb';
 import {
   QUADRANT_META,
   TASK_CATEGORIES,
@@ -108,15 +108,44 @@ export const QuickAddModal: React.FC = () => {
     setSubmitting(true);
     setError(null);
     try {
-      const linked = debtAccounts.find((a) => a.id === txDebtId);
+      let resolvedDebtId = txDebtId;
+      let resolvedPerson = txPerson.trim();
+      const isDebtType = txType === 'borrowing' || txType === 'lending' || txType === 'debt_repayment' || txType === 'lending_recovery';
+
+      if (isDebtType) {
+        if (resolvedDebtId) {
+          const linked = debtAccounts.find((a) => a.id === resolvedDebtId);
+          if (linked) {
+            resolvedPerson = linked.personName;
+          }
+        } else if (resolvedPerson) {
+          const existing = debtAccounts.find(
+            (a) => a.personName.toLowerCase() === resolvedPerson.toLowerCase()
+          );
+          if (existing) {
+            resolvedDebtId = existing.id;
+            resolvedPerson = existing.personName;
+          } else {
+            const accountType = (txType === 'borrowing' || txType === 'debt_repayment') ? 'payable' : 'receivable';
+            const newId = await createDebtAccount(user.uid, {
+              personName: resolvedPerson,
+              accountType,
+              openingBalance: 0,
+              notes: '',
+            });
+            resolvedDebtId = newId;
+          }
+        }
+      }
+
       await createTransaction(user.uid, {
         date: txDate,
         amount: numericAmount,
         type: txType,
         category: txType === 'expense' ? txCategory : txType.replace('_', ' '),
         comment: txComment,
-        personName: linked?.personName || txPerson,
-        debtAccountId: txDebtId,
+        personName: resolvedPerson,
+        debtAccountId: resolvedDebtId,
       });
       setTxAmount('');
       setTxComment('');
