@@ -65,12 +65,16 @@ export interface HabitConsistencyMetrics {
 
 /**
  * Habit consistency: successful occurrences / scheduled occurrences * 100.
- * Skipped logs are excluded from scheduled denominator so intentional skips don't penalize.
+ * - Skipped logs are excluded from the denominator so intentional skips don't penalize.
+ * - Days after `asOf` (usually today) haven't happened yet and are never counted as missed.
+ * - Weekly habits are judged per 7-day block: one success inside the block meets it.
+ *   A block still in progress only counts once it already has a success.
  */
 export function computeHabitMetrics(
   habits: Habit[],
   habitLogs: HabitLog[],
-  dates: string[]
+  dates: string[],
+  asOf?: string
 ): HabitConsistencyMetrics {
   const activeHabits = habits.filter((h) => h.active);
   if (activeHabits.length === 0 || dates.length === 0) {
@@ -82,18 +86,29 @@ export function computeHabitMetrics(
     logMap.set(`${log.habitId}_${log.date}`, log);
   }
 
+  const sortedDates = [...dates].sort();
+  const elapsed = asOf ? sortedDates.filter((d) => d <= asOf) : sortedDates;
+
   let scheduled = 0;
   let successful = 0;
 
   for (const habit of activeHabits) {
     if (habit.frequency === 'weekly') {
-      // Weekly habit counts once per 7-day chunk (minimum 1)
-      const weeksCount = Math.max(1, Math.ceil(dates.length / 7));
-      scheduled += weeksCount;
-      const successes = dates.filter((d) => evaluateHabitSuccess(habit, logMap.get(`${habit.id}_${d}`))).length;
-      successful += Math.min(weeksCount, successes);
+      for (let i = 0; i < sortedDates.length; i += 7) {
+        const block = sortedDates.slice(i, i + 7);
+        const blockElapsed = block.filter((d) => !asOf || d <= asOf);
+        if (blockElapsed.length === 0) continue;
+        const met = blockElapsed.some((d) => evaluateHabitSuccess(habit, logMap.get(`${habit.id}_${d}`)));
+        const blockFinished = blockElapsed.length === block.length;
+        if (met) {
+          scheduled++;
+          successful++;
+        } else if (blockFinished) {
+          scheduled++;
+        }
+      }
     } else {
-      for (const date of dates) {
+      for (const date of elapsed) {
         const log = logMap.get(`${habit.id}_${date}`);
         if (log?.skipped) continue;
         scheduled++;

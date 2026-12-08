@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { usePlanner } from '../context/PlannerContext';
 import { classifyTaskQuadrant, findDebtAccountByName, validateTransactionInput } from '../services/analyticsEngine';
@@ -113,6 +113,18 @@ export const QuickAddModal: React.FC = () => {
       const isDebtType = txType === 'borrowing' || txType === 'lending' || txType === 'debt_repayment' || txType === 'lending_recovery';
 
       if (isDebtType) {
+        if (resolvedDebtId.startsWith('virtual_')) {
+          const vName = resolvedDebtId.replace('virtual_', '');
+          const foundAcc = debtAccounts.find((a) => a.personName.trim().toLowerCase() === vName);
+          if (foundAcc) {
+            resolvedDebtId = foundAcc.id;
+            resolvedPerson = foundAcc.personName;
+          } else {
+            resolvedPerson = vName;
+            resolvedDebtId = '';
+          }
+        }
+
         if (resolvedDebtId) {
           const linked = debtAccounts.find((a) => a.id === resolvedDebtId);
           if (linked) {
@@ -157,7 +169,26 @@ export const QuickAddModal: React.FC = () => {
     }
   };
 
-  const filteredDebtAccounts = [...debtAccounts].sort((a, b) => a.personName.localeCompare(b.personName));
+  const filteredDebtAccounts = useMemo(() => {
+    const map = new Map<string, { id: string; personName: string }>();
+    for (const d of debtAccounts) {
+      map.set(d.personName.trim().toLowerCase(), { id: d.id, personName: d.personName });
+    }
+    for (const tx of transactions) {
+      if (tx.personName) {
+        const key = tx.personName.trim().toLowerCase();
+        if (!map.has(key)) {
+          const existing = findDebtAccountByName(debtAccounts, tx.personName);
+          if (existing) {
+            map.set(key, { id: existing.id, personName: existing.personName });
+          } else {
+            map.set(key, { id: `virtual_${key}`, personName: tx.personName });
+          }
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.personName.localeCompare(b.personName));
+  }, [debtAccounts, transactions]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45">

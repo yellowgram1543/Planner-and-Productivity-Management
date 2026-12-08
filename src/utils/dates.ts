@@ -241,10 +241,15 @@ export function matchesRecurrence(
     return baseDt.getDay() === targetDt.getDay() && targetDateStr >= baseDateStr;
   }
   if (recurrence === 'monthly') {
-    return baseDt.getDate() === targetDt.getDate() && targetDateStr >= baseDateStr;
+    // A task on the 31st falls on the last day of shorter months (30th, 28th/29th Feb).
+    const lastDay = getDaysInMonth(targetDt.getFullYear(), targetDt.getMonth() + 1);
+    return Math.min(baseDt.getDate(), lastDay) === targetDt.getDate() && targetDateStr >= baseDateStr;
   }
   if (recurrence === 'yearly') {
-    return baseDt.getDate() === targetDt.getDate() && baseDt.getMonth() === targetDt.getMonth() && targetDateStr >= baseDateStr;
+    if (baseDt.getMonth() !== targetDt.getMonth() || targetDateStr < baseDateStr) return false;
+    // 29 Feb falls on 28 Feb in non-leap years.
+    const lastDay = getDaysInMonth(targetDt.getFullYear(), targetDt.getMonth() + 1);
+    return Math.min(baseDt.getDate(), lastDay) === targetDt.getDate();
   }
   return false;
 }

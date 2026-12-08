@@ -138,10 +138,41 @@ export const FinanceView: React.FC = () => {
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [periodTransactions, typeFilter]);
 
-  const compatibleDebtAccounts = useMemo(
-    () => [...summary.debtAccounts].sort((a, b) => a.account.personName.localeCompare(b.account.personName)),
-    [summary.debtAccounts]
-  );
+  const compatibleDebtAccounts = useMemo(() => {
+    const map = new Map<string, { id: string; personName: string; closingBalance: number; direction: string }>();
+    for (const d of summary.debtAccounts) {
+      map.set(d.account.personName.trim().toLowerCase(), {
+        id: d.account.id,
+        personName: d.account.personName,
+        closingBalance: d.closingBalance,
+        direction: d.direction,
+      });
+    }
+    for (const tx of transactions) {
+      if (tx.personName) {
+        const key = tx.personName.trim().toLowerCase();
+        if (!map.has(key)) {
+          const existing = findDebtAccountByName(debtAccounts, tx.personName);
+          if (existing) {
+            map.set(key, {
+              id: existing.id,
+              personName: existing.personName,
+              closingBalance: 0,
+              direction: 'settled',
+            });
+          } else {
+            map.set(key, {
+              id: `virtual_${key}`,
+              personName: tx.personName,
+              closingBalance: 0,
+              direction: 'settled',
+            });
+          }
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.personName.localeCompare(b.personName));
+  }, [summary.debtAccounts, transactions, debtAccounts]);
 
   const resetTxForm = () => {
     setEditingTxId(null);
@@ -196,14 +227,24 @@ export const FinanceView: React.FC = () => {
       const isDebtType = type === 'borrowing' || type === 'lending' || type === 'debt_repayment' || type === 'lending_recovery';
 
       if (isDebtType) {
+        if (resolvedDebtAccountId.startsWith('virtual_')) {
+          const vName = resolvedDebtAccountId.replace('virtual_', '');
+          const foundAcc = debtAccounts.find((a) => a.personName.trim().toLowerCase() === vName);
+          if (foundAcc) {
+            resolvedDebtAccountId = foundAcc.id;
+            resolvedPersonName = foundAcc.personName;
+          } else {
+            resolvedPersonName = vName;
+            resolvedDebtAccountId = '';
+          }
+        }
+
         if (resolvedDebtAccountId) {
           const linked = debtAccounts.find((a) => a.id === resolvedDebtAccountId);
           if (linked) {
             resolvedPersonName = linked.personName;
           }
         } else if (resolvedPersonName) {
-          // Match the person by name whichever direction their account was opened in,
-          // so lending to and borrowing from the same person share one ledger row.
           const existing = findDebtAccountByName(debtAccounts, resolvedPersonName);
           if (existing) {
             resolvedDebtAccountId = existing.id;
@@ -471,8 +512,8 @@ export const FinanceView: React.FC = () => {
                         : 'Select person, or type a new name below...'}
                     </option>
                     {compatibleDebtAccounts.map((item) => (
-                      <option key={item.account.id} value={item.account.id}>
-                        {item.account.personName} —{' '}
+                      <option key={item.id} value={item.id}>
+                        {item.personName} —{' '}
                         {item.direction === 'they_owe'
                           ? `owes you ${formatCurrency(item.closingBalance, profile.currencySymbol)}`
                           : item.direction === 'you_owe'

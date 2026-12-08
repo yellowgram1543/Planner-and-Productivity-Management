@@ -1,0 +1,952 @@
+diff --git a/firestore.rules b/firestore.rules
+index 9ec6c4f..74a859e 100644
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -90,8 +90,8 @@ service cloud.firestore {
+       ])
+       && data.keys().hasOnly([
+         'userId', 'title', 'description', 'dueDate', 'originalDueDate', 'priority', 'status',
+-        'estimatedMinutes', 'energyLevel', 'quadrant', 'category', 'parentTaskId',
+-        'carriedOverCount', 'completedAt', 'recurrence', 'createdAt', 'updatedAt'
++        'estimatedMinutes', 'energyLevel', 'quadrant', 'category', 'pillar', 'parentTaskId',
++        'carriedOverCount', 'completedAt', 'recurrence', 'completedDates', 'createdAt', 'updatedAt'
+       ])
+       && data.userId == userId
+       && isValidId(data.userId)
+@@ -109,6 +109,8 @@ service cloud.firestore {
+       && (!('carriedOverCount' in data) || (data.carriedOverCount is number && data.carriedOverCount >= 0 && data.carriedOverCount <= 100))
+       && isOptionalString(data, 'completedAt', 40)
+       && (!('recurrence' in data) || data.recurrence in ['none', 'daily', 'weekly', 'monthly', 'yearly'])
++      && isOptionalString(data, 'pillar', 60)
++      && (!('completedDates' in data) || (data.completedDates is list && data.completedDates.size() <= 400))
+       && data.createdAt is timestamp
+       && data.updatedAt is timestamp;
+     }
+@@ -341,11 +343,12 @@ service cloud.firestore {
+           && incoming().updatedAt == request.time
+           && (
+             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedAt', 'updatedAt'])
++            || incoming().diff(existing()).affectedKeys().hasOnly(['completedDates', 'updatedAt'])
+             || incoming().diff(existing()).affectedKeys().hasOnly(['dueDate', 'carriedOverCount', 'status', 'updatedAt'])
+             || incoming().diff(existing()).affectedKeys().hasOnly([
+               'title', 'description', 'dueDate', 'priority', 'status',
+-              'estimatedMinutes', 'energyLevel', 'quadrant', 'category',
+-              'carriedOverCount', 'completedAt', 'updatedAt'
++              'estimatedMinutes', 'energyLevel', 'quadrant', 'category', 'pillar',
++              'carriedOverCount', 'completedAt', 'recurrence', 'completedDates', 'updatedAt'
+             ])
+           );
+         allow delete: if isVerifiedOwner(userId) && isValidId(taskId);
+diff --git a/src/components/QuickAddModal.tsx b/src/components/QuickAddModal.tsx
+index ee59eca..6c22533 100644
+--- a/src/components/QuickAddModal.tsx
++++ b/src/components/QuickAddModal.tsx
+@@ -13,6 +13,16 @@ import {
+ } from '../types/planner';
+ import { getTodayStr } from '../utils/dates';
+ 
++// Same labels the Finance page stores, so history reads consistently.
++const TX_CATEGORY_LABELS: Record<TransactionType, string> = {
++  expense: 'Expense (Spent)',
++  income: 'Income (Gain)',
++  lending: 'Lending (To take)',
++  borrowing: 'Borrowing (Debt)',
++  debt_repayment: 'Debt Repayment',
++  lending_recovery: 'Lending Recovery',
++};
++
+ export const QuickAddModal: React.FC = () => {
+   const {
+     user,
+@@ -140,7 +150,7 @@ export const QuickAddModal: React.FC = () => {
+         date: txDate,
+         amount: numericAmount,
+         type: txType,
+-        category: txType === 'expense' ? txCategory : txType.replace('_', ' '),
++        category: txType === 'expense' ? txCategory : TX_CATEGORY_LABELS[txType],
+         comment: txComment,
+         personName: resolvedPerson,
+         debtAccountId: resolvedDebtId,
+diff --git a/src/context/PlannerContext.tsx b/src/context/PlannerContext.tsx
+index bf2d1d4..7dd87fb 100644
+--- a/src/context/PlannerContext.tsx
++++ b/src/context/PlannerContext.tsx
+@@ -81,6 +81,8 @@ function loadInitialPomoState(): PomodoroState {
+ }
+ 
+ interface PlannerContextValue {
++  /** Today's date (YYYY-MM-DD); updates on its own at midnight. */
++  today: string;
+   user: User | null;
+   authReady: boolean;
+   dataLoading: boolean;
+@@ -153,7 +155,7 @@ const DEFAULT_PROFILE: UserProfile = {
+ const PlannerContext = createContext<PlannerContextValue | null>(null);
+ 
+ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+-  const today = useMemo(() => getTodayStr(), []);
++  const [today, setToday] = useState(() => getTodayStr());
+   const todayDt = useMemo(() => parseDateStr(today), [today]);
+ 
+   const [user, setUser] = useState<User | null>(null);
+@@ -185,6 +187,27 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
+   const [pomodoro, setPomodoro] = useState<PomodoroState>(loadInitialPomoState);
+   const pomoRef = useRef(pomodoro);
+   pomoRef.current = pomodoro;
++  // Guards against the 0.5 s ticker firing the end-of-phase handler more than once.
++  const advancingRef = useRef(false);
++
++  // Roll "today" over at midnight (and when the tab wakes up). If you were looking at
++  // today, follow it to the new day; if you had navigated elsewhere, stay put.
++  useEffect(() => {
++    const check = () => {
++      const now = getTodayStr();
++      setToday((prev) => {
++        if (prev === now) return prev;
++        setSelectedDate((sel) => (sel === prev ? now : sel));
++        return now;
++      });
++    };
++    const id = window.setInterval(check, 30_000);
++    document.addEventListener('visibilitychange', check);
++    return () => {
++      window.clearInterval(id);
++      document.removeEventListener('visibilitychange', check);
++    };
++  }, []);
+ 
+   // Persist Pomodoro wall-clock state
+   useEffect(() => {
+@@ -195,6 +218,11 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
+     }
+   }, [pomodoro]);
+ 
++  // Keep the selected week aligned with the "week starts on" setting once the profile loads.
++  useEffect(() => {
++    setSelectedWeekStart((prev) => getWeekBounds(prev, profile.weekStartsOn).weekStart);
++  }, [profile.weekStartsOn]);
++
+   // Sync theme class on <html>
+   useEffect(() => {
+     const root = document.documentElement;
+@@ -336,60 +364,82 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
+   }, []);
+ 
+   // Pomodoro wall-clock ticker & state machine transitions
+-  const advancePhaseOnComplete = useCallback(async () => {
++  /**
++   * Ends the current phase. State moves to the next phase immediately (so the ticker
++   * can't fire this again while the save is in flight), then the session is saved once.
++   * `skipped` = the user pressed Skip: only the minutes actually focused are logged.
++   */
++  const advancePhaseOnComplete = useCallback(async (skipped = false) => {
++    if (advancingRef.current) return;
+     const cur = pomoRef.current;
+-    if (cur.phase === 'focus') {
+-      const nextCycles = cur.cyclesCompleted + 1;
+-      const focusedTotalSec = cur.accumulatedFocusSeconds + cur.focusMinutes * 60;
+-      const isLong = nextCycles % cur.cyclesPerLongBreak === 0;
+-      const nextPhase: PomodoroPhase = isLong ? 'long_break' : 'short_break';
+-      const breakSec = (isLong ? cur.longBreakMinutes : cur.shortBreakMinutes) * 60;
+-
+-      // Persist completed focus cycle
+-      if (user) {
+-        try {
+-          await createPomodoroSession(user.uid, {
+-            date: getTodayStr(),
+-            taskId: cur.linkedTaskId,
+-            taskTitle: cur.linkedTaskTitle,
+-            focusMinutes: cur.focusMinutes,
+-            shortBreakMinutes: cur.shortBreakMinutes,
+-            longBreakMinutes: cur.longBreakMinutes,
+-            actualFocusedMinutes: cur.focusMinutes,
+-            cyclesCompleted: 1,
+-            status: 'completed',
+-          });
+-        } catch (err) {
+-          console.error('Failed to record completed Pomodoro cycle:', err);
++    advancingRef.current = true;
++    try {
++      if (cur.phase === 'focus') {
++        const elapsedSec = skipped
++          ? Math.max(0, cur.phaseTotalSeconds - (cur.targetEndMs ? Math.ceil((cur.targetEndMs - Date.now()) / 1000) : cur.remainingSeconds))
++          : cur.focusMinutes * 60;
++        const focusedMin = Math.floor(elapsedSec / 60);
++        const nextCycles = skipped ? cur.cyclesCompleted : cur.cyclesCompleted + 1;
++        const isLong = !skipped && nextCycles % cur.cyclesPerLongBreak === 0;
++        const nextPhase: PomodoroPhase = isLong ? 'long_break' : 'short_break';
++        const breakSec = (isLong ? cur.longBreakMinutes : cur.shortBreakMinutes) * 60;
++
++        const next: PomodoroState = {
++          ...cur,
++          phase: nextPhase,
++          previousActivePhase: nextPhase,
++          cyclesCompleted: nextCycles,
++          accumulatedFocusSeconds: cur.accumulatedFocusSeconds + elapsedSec,
++          targetEndMs: Date.now() + breakSec * 1000,
++          remainingSeconds: breakSec,
++          phaseTotalSeconds: breakSec,
++        };
++        pomoRef.current = next;
++        setPomodoro(next);
++
++        notifyUser(
++          isLong ? 'Long break started' : 'Short break started',
++          skipped
++            ? `Focus skipped after ${focusedMin}m.`
++            : `Completed ${cur.focusMinutes}m focus cycle${cur.linkedTaskTitle ? ` on "${cur.linkedTaskTitle}"` : ''}.`
++        );
++
++        // State has already moved on, so the ticker can't re-enter; don't hold the guard
++        // while the save waits (it never resolves while offline).
++        advancingRef.current = false;
++        if (user && (!skipped || focusedMin >= 1)) {
++          try {
++            await createPomodoroSession(user.uid, {
++              date: getTodayStr(),
++              taskId: cur.linkedTaskId,
++              taskTitle: cur.linkedTaskTitle,
++              focusMinutes: cur.focusMinutes,
++              shortBreakMinutes: cur.shortBreakMinutes,
++              longBreakMinutes: cur.longBreakMinutes,
++              actualFocusedMinutes: skipped ? focusedMin : cur.focusMinutes,
++              cyclesCompleted: skipped ? 0 : 1,
++              status: skipped ? 'stopped' : 'completed',
++            });
++          } catch (err) {
++            console.error('Failed to record Pomodoro cycle:', err);
++          }
+         }
++      } else if (cur.phase === 'short_break' || cur.phase === 'long_break') {
++        const focusSec = cur.focusMinutes * 60;
++        const next: PomodoroState = {
++          ...cur,
++          phase: 'focus',
++          previousActivePhase: 'focus',
++          targetEndMs: Date.now() + focusSec * 1000,
++          remainingSeconds: focusSec,
++          phaseTotalSeconds: focusSec,
++        };
++        pomoRef.current = next;
++        setPomodoro(next);
++        notifyUser('Break completed', `Ready for your next ${cur.focusMinutes}-minute focus block.`);
+       }
+-
+-      notifyUser(
+-        isLong ? 'Long break started' : 'Short break started',
+-        `Completed ${cur.focusMinutes}m focus cycle${cur.linkedTaskTitle ? ` on "${cur.linkedTaskTitle}"` : ''}.`
+-      );
+-
+-      setPomodoro((prev) => ({
+-        ...prev,
+-        phase: nextPhase,
+-        previousActivePhase: nextPhase,
+-        cyclesCompleted: nextCycles,
+-        accumulatedFocusSeconds: focusedTotalSec,
+-        targetEndMs: Date.now() + breakSec * 1000,
+-        remainingSeconds: breakSec,
+-        phaseTotalSeconds: breakSec,
+-      }));
+-    } else if (cur.phase === 'short_break' || cur.phase === 'long_break') {
+-      const focusSec = cur.focusMinutes * 60;
+-      notifyUser('Break completed', `Ready for your next ${cur.focusMinutes}-minute focus block.`);
+-      setPomodoro((prev) => ({
+-        ...prev,
+-        phase: 'focus',
+-        previousActivePhase: 'focus',
+-        targetEndMs: Date.now() + focusSec * 1000,
+-        remainingSeconds: focusSec,
+-        phaseTotalSeconds: focusSec,
+-      }));
++    } finally {
++      advancingRef.current = false;
+     }
+   }, [notifyUser, user]);
+ 
+@@ -508,7 +558,7 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
+   }, [user]);
+ 
+   const skipPomodoroPhase = useCallback(() => {
+-    void advancePhaseOnComplete();
++    void advancePhaseOnComplete(true);
+   }, [advancePhaseOnComplete]);
+ 
+   // Navigation helpers keeping Year -> Month -> Week -> Day connected
+@@ -572,6 +622,7 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
+ 
+   const value = useMemo<PlannerContextValue>(
+     () => ({
++      today,
+       user,
+       authReady,
+       dataLoading,
+@@ -651,6 +702,7 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
+       resumePomodoro,
+       stopPomodoro,
+       skipPomodoroPhase,
++      today,
+     ]
+   );
+ 
+diff --git a/src/services/analyticsEngine.ts b/src/services/analyticsEngine.ts
+index 5005772..316b7a8 100644
+--- a/src/services/analyticsEngine.ts
++++ b/src/services/analyticsEngine.ts
+@@ -65,12 +65,16 @@ export interface HabitConsistencyMetrics {
+ 
+ /**
+  * Habit consistency: successful occurrences / scheduled occurrences * 100.
+- * Skipped logs are excluded from scheduled denominator so intentional skips don't penalize.
++ * - Skipped logs are excluded from the denominator so intentional skips don't penalize.
++ * - Days after `asOf` (usually today) haven't happened yet and are never counted as missed.
++ * - Weekly habits are judged per 7-day block: one success inside the block meets it.
++ *   A block still in progress only counts once it already has a success.
+  */
+ export function computeHabitMetrics(
+   habits: Habit[],
+   habitLogs: HabitLog[],
+-  dates: string[]
++  dates: string[],
++  asOf?: string
+ ): HabitConsistencyMetrics {
+   const activeHabits = habits.filter((h) => h.active);
+   if (activeHabits.length === 0 || dates.length === 0) {
+@@ -82,18 +86,29 @@ export function computeHabitMetrics(
+     logMap.set(`${log.habitId}_${log.date}`, log);
+   }
+ 
++  const sortedDates = [...dates].sort();
++  const elapsed = asOf ? sortedDates.filter((d) => d <= asOf) : sortedDates;
++
+   let scheduled = 0;
+   let successful = 0;
+ 
+   for (const habit of activeHabits) {
+     if (habit.frequency === 'weekly') {
+-      // Weekly habit counts once per 7-day chunk (minimum 1)
+-      const weeksCount = Math.max(1, Math.ceil(dates.length / 7));
+-      scheduled += weeksCount;
+-      const successes = dates.filter((d) => evaluateHabitSuccess(habit, logMap.get(`${habit.id}_${d}`))).length;
+-      successful += Math.min(weeksCount, successes);
++      for (let i = 0; i < sortedDates.length; i += 7) {
++        const block = sortedDates.slice(i, i + 7);
++        const blockElapsed = block.filter((d) => !asOf || d <= asOf);
++        if (blockElapsed.length === 0) continue;
++        const met = blockElapsed.some((d) => evaluateHabitSuccess(habit, logMap.get(`${habit.id}_${d}`)));
++        const blockFinished = blockElapsed.length === block.length;
++        if (met) {
++          scheduled++;
++          successful++;
++        } else if (blockFinished) {
++          scheduled++;
++        }
++      }
+     } else {
+-      for (const date of dates) {
++      for (const date of elapsed) {
+         const log = logMap.get(`${habit.id}_${date}`);
+         if (log?.skipped) continue;
+         scheduled++;
+diff --git a/src/services/plannerDb.ts b/src/services/plannerDb.ts
+index 1e31f7c..3fbd4a6 100644
+--- a/src/services/plannerDb.ts
++++ b/src/services/plannerDb.ts
+@@ -190,6 +190,7 @@ export async function createTask(
+       carriedOverCount: input.carriedOverCount ?? 0,
+       completedAt: '',
+       recurrence: input.recurrence || 'none',
++      completedDates: [],
+       createdAt: serverTimestamp(),
+       updatedAt: serverTimestamp(),
+     });
+@@ -218,6 +219,7 @@ export async function updateTask(
+       | 'carriedOverCount'
+       | 'completedAt'
+       | 'recurrence'
++      | 'completedDates'
+     >
+   >
+ ): Promise<void> {
+@@ -239,6 +241,11 @@ export async function updateTask(
+     if (updates.carriedOverCount !== undefined) payload.carriedOverCount = Math.min(100, Math.max(0, updates.carriedOverCount));
+     if (updates.completedAt !== undefined) payload.completedAt = clip(updates.completedAt, 40);
+     if (updates.recurrence !== undefined) payload.recurrence = updates.recurrence;
++    if (updates.completedDates !== undefined) {
++      payload.completedDates = updates.completedDates
++        .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
++        .slice(-400);
++    }
+     await updateDoc(doc(db, path), payload);
+   } catch (error) {
+     handleFirestoreError(error, OperationType.UPDATE, path);
+diff --git a/src/types/planner.ts b/src/types/planner.ts
+index 46d6b19..7cb17e3 100644
+--- a/src/types/planner.ts
++++ b/src/types/planner.ts
+@@ -60,6 +60,8 @@ export interface Task {
+   carriedOverCount: number;
+   completedAt: string;
+   recurrence?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
++  /** Recurring tasks only: the dates (YYYY-MM-DD) on which that day's occurrence was completed. */
++  completedDates?: string[];
+   createdAt?: unknown;
+   updatedAt?: unknown;
+ }
+diff --git a/src/utils/dates.ts b/src/utils/dates.ts
+index c707eca..51c2c50 100644
+--- a/src/utils/dates.ts
++++ b/src/utils/dates.ts
+@@ -241,10 +241,15 @@ export function matchesRecurrence(
+     return baseDt.getDay() === targetDt.getDay() && targetDateStr >= baseDateStr;
+   }
+   if (recurrence === 'monthly') {
+-    return baseDt.getDate() === targetDt.getDate() && targetDateStr >= baseDateStr;
++    // A task on the 31st falls on the last day of shorter months (30th, 28th/29th Feb).
++    const lastDay = getDaysInMonth(targetDt.getFullYear(), targetDt.getMonth() + 1);
++    return Math.min(baseDt.getDate(), lastDay) === targetDt.getDate();
+   }
+   if (recurrence === 'yearly') {
+-    return baseDt.getDate() === targetDt.getDate() && baseDt.getMonth() === targetDt.getMonth() && targetDateStr >= baseDateStr;
++    if (baseDt.getMonth() !== targetDt.getMonth()) return false;
++    // 29 Feb falls on 28 Feb in non-leap years.
++    const lastDay = getDaysInMonth(targetDt.getFullYear(), targetDt.getMonth() + 1);
++    return Math.min(baseDt.getDate(), lastDay) === targetDt.getDate();
+   }
+   return false;
+ }
+diff --git a/src/utils/planner.test.ts b/src/utils/planner.test.ts
+new file mode 100644
+index 0000000..4ee8119
+--- /dev/null
++++ b/src/utils/planner.test.ts
+@@ -0,0 +1,151 @@
++import { describe, expect, it } from 'vitest';
++import { matchesRecurrence } from './dates';
++import {
++  isTaskDoneOn,
++  overdueOneOffTasks,
++  tasksInDates,
++  tasksOnDate,
++  toggleTaskUpdate,
++} from './taskOccurrences';
++import { computeHabitMetrics, computeTaskMetrics } from '../services/analyticsEngine';
++import type { Habit, HabitLog, Task } from '../types/planner';
++
++function task(over: Partial<Task>): Task {
++  return {
++    id: over.id || 't',
++    userId: 'u',
++    title: 'Task',
++    description: '',
++    dueDate: '2026-12-01',
++    originalDueDate: '2026-12-01',
++    priority: 'medium',
++    status: 'pending',
++    estimatedMinutes: 30,
++    energyLevel: 'low',
++    quadrant: 'LT_LE',
++    category: 'Study',
++    pillar: 'SDE',
++    parentTaskId: '',
++    carriedOverCount: 0,
++    completedAt: '',
++    recurrence: 'none',
++    completedDates: [],
++    ...over,
++  };
++}
++
++describe('recurrence at month end', () => {
++  it('a monthly task on the 31st lands on the last day of shorter months', () => {
++    expect(matchesRecurrence('2026-01-31', 'monthly', '2026-02-28')).toBe(true);
++    expect(matchesRecurrence('2026-01-31', 'monthly', '2026-04-30')).toBe(true);
++    expect(matchesRecurrence('2026-01-31', 'monthly', '2026-04-29')).toBe(false);
++    expect(matchesRecurrence('2026-01-31', 'monthly', '2026-05-31')).toBe(true);
++    expect(matchesRecurrence('2026-01-31', 'monthly', '2026-05-30')).toBe(false);
++  });
++
++  it('a monthly task on the 15th is unchanged', () => {
++    expect(matchesRecurrence('2026-01-15', 'monthly', '2026-02-15')).toBe(true);
++    expect(matchesRecurrence('2026-01-15', 'monthly', '2026-02-14')).toBe(false);
++  });
++
++  it('a yearly task on 29 Feb falls on 28 Feb in non-leap years', () => {
++    expect(matchesRecurrence('2028-02-29', 'yearly', '2029-02-28')).toBe(true);
++    expect(matchesRecurrence('2028-02-29', 'yearly', '2032-02-29')).toBe(true);
++    expect(matchesRecurrence('2028-02-29', 'yearly', '2032-02-28')).toBe(false);
++  });
++
++  it('never matches before the start date', () => {
++    expect(matchesRecurrence('2026-12-10', 'daily', '2026-12-09')).toBe(false);
++  });
++});
++
++describe('recurring tasks are completed per day', () => {
++  const daily = task({ id: 'd', recurrence: 'daily', dueDate: '2026-12-01' });
++
++  it('ticking today only marks today', () => {
++    const update = toggleTaskUpdate(daily, '2026-12-09');
++    expect(update).toEqual({ completedDates: ['2026-12-09'] });
++    expect(update.status).toBeUndefined();
++    const after = { ...daily, ...update };
++    expect(isTaskDoneOn(after, '2026-12-09')).toBe(true);
++    expect(isTaskDoneOn(after, '2026-12-08')).toBe(false);
++    expect(isTaskDoneOn(after, '2026-12-10')).toBe(false);
++  });
++
++  it('unticking removes only that day', () => {
++    const t = { ...daily, completedDates: ['2026-12-08', '2026-12-09'] };
++    expect(toggleTaskUpdate(t, '2026-12-09')).toEqual({ completedDates: ['2026-12-08'] });
++  });
++
++  it('each day shows its own status', () => {
++    const t = { ...daily, completedDates: ['2026-12-08'] };
++    expect(tasksOnDate([t], '2026-12-08')[0].status).toBe('completed');
++    expect(tasksOnDate([t], '2026-12-09')[0].status).toBe('pending');
++    expect(tasksOnDate([t], '2026-12-09')[0].dueDate).toBe('2026-12-09');
++  });
++
++  it('week metrics count one occurrence per day', () => {
++    const t = { ...daily, completedDates: ['2026-12-07', '2026-12-08'] };
++    const week = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
++    const m = computeTaskMetrics(tasksInDates([t], week), '2026-12-09');
++    expect(m.eligible).toBe(7);
++    expect(m.completed).toBe(2);
++  });
++
++  it('recurring tasks are never carry-over candidates; one-off overdue tasks are', () => {
++    const oneOff = task({ id: 'o', dueDate: '2026-12-01' });
++    const done = task({ id: 'c', dueDate: '2026-12-01', status: 'completed' });
++    expect(overdueOneOffTasks([daily, oneOff, done], '2026-12-09').map((t) => t.id)).toEqual(['o']);
++  });
++
++  it('one-off tasks still toggle by status', () => {
++    const oneOff = task({ id: 'o' });
++    expect(toggleTaskUpdate(oneOff, '2026-12-09').status).toBe('completed');
++    expect(toggleTaskUpdate({ ...oneOff, status: 'completed' }, '2026-12-09')).toEqual({ status: 'pending', completedAt: '' });
++  });
++
++  it('archived tasks never show; cancelled only when asked', () => {
++    const archived = task({ id: 'a', status: 'archived', dueDate: '2026-12-09' });
++    const cancelled = task({ id: 'x', status: 'cancelled', dueDate: '2026-12-09' });
++    expect(tasksOnDate([archived, cancelled], '2026-12-09')).toHaveLength(0);
++    expect(tasksOnDate([archived, cancelled], '2026-12-09', true).map((t) => t.id)).toEqual(['x']);
++  });
++});
++
++describe('habit consistency', () => {
++  const habit = (over: Partial<Habit>): Habit =>
++    ({ id: 'h', userId: 'u', name: 'Read', targetValue: 1, unit: '', trackingType: 'boolean', frequency: 'daily', active: true, ...over }) as Habit;
++  const log = (date: string, over: Partial<HabitLog> = {}): HabitLog =>
++    ({ id: `${date}`, userId: 'u', habitId: 'h', date, value: 1, completed: true, skipped: false, ...over }) as HabitLog;
++  const week = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
++
++  it('days after today are not counted as missed', () => {
++    const m = computeHabitMetrics([habit({})], [log('2026-12-07'), log('2026-12-08'), log('2026-12-09')], week, '2026-12-09');
++    expect(m).toEqual({ scheduled: 3, successful: 3, consistencyRate: 100 });
++  });
++
++  it('without asOf every day counts (past ranges are unchanged)', () => {
++    const m = computeHabitMetrics([habit({})], [log('2026-12-07')], week);
++    expect(m.scheduled).toBe(7);
++    expect(m.successful).toBe(1);
++  });
++
++  it('skipped days are left out', () => {
++    const m = computeHabitMetrics([habit({})], [log('2026-12-07'), log('2026-12-08', { skipped: true })], week, '2026-12-08');
++    expect(m).toEqual({ scheduled: 1, successful: 1, consistencyRate: 100 });
++  });
++
++  it('a weekly habit is judged per week, not over the whole range', () => {
++    const twoWeeks = [...week, '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'];
++    const logs = [log('2026-12-07'), log('2026-12-08'), log('2026-12-09')]; // all in week 1
++    const m = computeHabitMetrics([habit({ frequency: 'weekly' })], logs, twoWeeks);
++    expect(m).toEqual({ scheduled: 2, successful: 1, consistencyRate: 50 });
++  });
++
++  it('a weekly habit in a week still in progress is not a failure yet', () => {
++    const m = computeHabitMetrics([habit({ frequency: 'weekly' })], [], week, '2026-12-09');
++    expect(m.scheduled).toBe(0);
++    const done = computeHabitMetrics([habit({ frequency: 'weekly' })], [log('2026-12-08')], week, '2026-12-09');
++    expect(done).toEqual({ scheduled: 1, successful: 1, consistencyRate: 100 });
++  });
++});
+diff --git a/src/utils/taskOccurrences.ts b/src/utils/taskOccurrences.ts
+new file mode 100644
+index 0000000..6137334
+--- /dev/null
++++ b/src/utils/taskOccurrences.ts
+@@ -0,0 +1,69 @@
++import type { Task } from '../types/planner';
++import { matchesRecurrence } from './dates';
++
++/**
++ * Recurring tasks are a single document, but each day they appear on is its own
++ * "occurrence" with its own done/not-done state, stored in `completedDates`.
++ * Non-recurring tasks keep using `status` exactly as before.
++ */
++
++const MAX_COMPLETED_DATES = 400;
++
++export function isRecurringTask(task: Pick<Task, 'recurrence'>): boolean {
++  return !!task.recurrence && task.recurrence !== 'none';
++}
++
++export function isTaskDoneOn(task: Task, date: string): boolean {
++  if (isRecurringTask(task)) return (task.completedDates || []).includes(date);
++  return task.status === 'completed';
++}
++
++/** The task as it appears on one date: dueDate = that date, status = that day's state. */
++export function occurrenceOf(task: Task, date: string): Task {
++  if (!isRecurringTask(task)) return task;
++  if (task.status === 'archived' || task.status === 'cancelled') return { ...task, dueDate: date };
++  const done = isTaskDoneOn(task, date);
++  return { ...task, dueDate: date, status: done ? 'completed' : 'pending' };
++}
++
++/** Task occurrences on one date. Archived are always hidden; cancelled unless includeCancelled. */
++export function tasksOnDate(tasks: Task[], date: string, includeCancelled = false): Task[] {
++  const out: Task[] = [];
++  for (const t of tasks) {
++    if (t.status === 'archived') continue;
++    if (!includeCancelled && t.status === 'cancelled') continue;
++    if (matchesRecurrence(t.dueDate, t.recurrence, date)) out.push(occurrenceOf(t, date));
++  }
++  return out;
++}
++
++/** All task occurrences across a list of dates (for week / month / trend metrics). */
++export function tasksInDates(tasks: Task[], dates: string[]): Task[] {
++  return dates.flatMap((d) => tasksOnDate(tasks, d));
++}
++
++/** The update that toggles a task's completion for one date. */
++export function toggleTaskUpdate(
++  task: Task,
++  date: string
++): Partial<Pick<Task, 'status' | 'completedAt' | 'completedDates'>> {
++  if (isRecurringTask(task)) {
++    const current = task.completedDates || [];
++    const next = current.includes(date)
++      ? current.filter((d) => d !== date)
++      : [...current, date].sort().slice(-MAX_COMPLETED_DATES);
++    return { completedDates: next };
++  }
++  const done = task.status === 'completed';
++  return {
++    status: done ? 'pending' : 'completed',
++    completedAt: done ? '' : new Date().toISOString(),
++  };
++}
++
++/** Overdue carry-over candidates: only one-off tasks (a missed day of a recurring task isn't carried). */
++export function overdueOneOffTasks(tasks: Task[], beforeDate: string): Task[] {
++  return tasks.filter(
++    (t) => !isRecurringTask(t) && (t.status === 'pending' || t.status === 'in_progress') && t.dueDate < beforeDate
++  );
++}
+diff --git a/src/views/AnalyticsView.tsx b/src/views/AnalyticsView.tsx
+index fc9db06..8bbd905 100644
+--- a/src/views/AnalyticsView.tsx
++++ b/src/views/AnalyticsView.tsx
+@@ -17,6 +17,7 @@ import {
+   YAxis,
+ } from 'recharts';
+ import { usePlanner } from '../context/PlannerContext';
++import { tasksInDates } from '../utils/taskOccurrences';
+ import {
+   computeFinancialSummary,
+   computeHabitMetrics,
+@@ -60,9 +61,9 @@ export const AnalyticsView: React.FC = () => {
+     for (let i = 7; i >= 0; i--) {
+       const start = shiftDate(curBounds.weekStart, -7 * i);
+       const b = getWeekBounds(start, profile.weekStartsOn);
+-      const wTasks = tasks.filter((t) => t.dueDate >= b.weekStart && t.dueDate <= b.weekEnd);
++      const wTasks = tasksInDates(tasks, b.days);
+       const tm = computeTaskMetrics(wTasks, today);
+-      const hm = computeHabitMetrics(habits, habitLogs, b.days);
++      const hm = computeHabitMetrics(habits, habitLogs, b.days, today);
+       const sm = computeStudyMetrics(
+         studySessions.filter((s) => s.date >= b.weekStart && s.date <= b.weekEnd),
+         profile.dailyStudyTargetHours,
+diff --git a/src/views/DailyPlannerView.tsx b/src/views/DailyPlannerView.tsx
+index 0303cb7..2e7f80f 100644
+--- a/src/views/DailyPlannerView.tsx
++++ b/src/views/DailyPlannerView.tsx
+@@ -16,6 +16,7 @@ import {
+   X,
+ } from 'lucide-react';
+ import { usePlanner } from '../context/PlannerContext';
++import { overdueOneOffTasks, tasksOnDate, toggleTaskUpdate } from '../utils/taskOccurrences';
+ import {
+   classifyTaskQuadrant,
+   computeStudyMetrics,
+@@ -73,7 +74,7 @@ export const DailyPlannerView: React.FC = () => {
+   );
+ 
+   const dayTasks = useMemo(
+-    () => tasks.filter((t) => t.status !== 'archived' && matchesRecurrence(t.dueDate, t.recurrence, selectedDate)),
++    () => tasksOnDate(tasks, selectedDate, true),
+     [tasks, selectedDate]
+   );
+   const taskMetrics = useMemo(() => computeTaskMetrics(dayTasks, selectedDate), [dayTasks, selectedDate]);
+@@ -84,13 +85,8 @@ export const DailyPlannerView: React.FC = () => {
+ 
+   const carryoverCandidates = useMemo(
+     () =>
+-      tasks
+-        .filter(
+-          (t) =>
+-            (t.status === 'pending' || t.status === 'in_progress') &&
+-            t.dueDate < selectedDate &&
+-            !keptPendingIds.includes(t.id)
+-        )
++      overdueOneOffTasks(tasks, selectedDate)
++        .filter((t) => !keptPendingIds.includes(t.id))
+         .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+     [tasks, selectedDate, keptPendingIds]
+   );
+@@ -320,11 +316,9 @@ export const DailyPlannerView: React.FC = () => {
+ 
+   const handleToggleTask = async (task: Task) => {
+     if (!user) return;
+-    const done = task.status === 'completed';
+-    await updateTask(user.uid, task.id, {
+-      status: done ? 'pending' : 'completed',
+-      completedAt: done ? '' : new Date().toISOString(),
+-    });
++    // `task` may be one day's occurrence of a recurring task; toggle against the stored task.
++    const stored = tasks.find((t) => t.id === task.id) || task;
++    await updateTask(user.uid, task.id, toggleTaskUpdate(stored, selectedDate));
+   };
+ 
+   const handleMoveQuadrant = async (task: Task, nextQuad: TaskQuadrant) => {
+diff --git a/src/views/DashboardView.tsx b/src/views/DashboardView.tsx
+index 3a2287a..2c27ea2 100644
+--- a/src/views/DashboardView.tsx
++++ b/src/views/DashboardView.tsx
+@@ -15,6 +15,7 @@ import {
+   Wallet,
+ } from 'lucide-react';
+ import { usePlanner } from '../context/PlannerContext';
++import { overdueOneOffTasks, tasksInDates, tasksOnDate, toggleTaskUpdate } from '../utils/taskOccurrences';
+ import {
+   computeFinancialSummary,
+   computeHabitMetrics,
+@@ -31,6 +32,7 @@ import {
+   getWeekBounds,
+   MONTH_NAMES,
+   parseDateStr,
++  matchesRecurrence,
+ } from '../utils/dates';
+ 
+ function formatClock(sec: number): string {
+@@ -69,23 +71,19 @@ export const DashboardView: React.FC = () => {
+   const weekBounds = getWeekBounds(today, profile.weekStartsOn);
+ 
+   const todayTasks = useMemo(
+-    () => tasks.filter((t) => t.dueDate === today && t.status !== 'archived' && t.status !== 'cancelled'),
++    () => tasksOnDate(tasks, today),
+     [tasks, today]
+   );
+   const todayTaskMetrics = useMemo(() => computeTaskMetrics(todayTasks, today), [todayTasks, today]);
+ 
+   const overdueCarryovers = useMemo(
+     () =>
+-      tasks.filter(
+-        (t) =>
+-          (t.status === 'pending' || t.status === 'in_progress') &&
+-          t.dueDate < today
+-      ),
++      overdueOneOffTasks(tasks, today),
+     [tasks, today]
+   );
+ 
+   const weekTasks = useMemo(
+-    () => tasks.filter((t) => t.dueDate >= weekBounds.weekStart && t.dueDate <= weekBounds.weekEnd),
++    () => tasksInDates(tasks, weekBounds.days),
+     [tasks, weekBounds]
+   );
+   const weekTaskMetrics = useMemo(() => computeTaskMetrics(weekTasks, today), [weekTasks, today]);
+@@ -101,8 +99,8 @@ export const DashboardView: React.FC = () => {
+   );
+ 
+   const weekHabitMetrics = useMemo(
+-    () => computeHabitMetrics(habits, habitLogs, weekBounds.days),
+-    [habits, habitLogs, weekBounds.days]
++    () => computeHabitMetrics(habits, habitLogs, weekBounds.days, today),
++    [habits, habitLogs, weekBounds.days, today]
+   );
+ 
+   const todayFinance = useMemo(
+@@ -118,7 +116,7 @@ export const DashboardView: React.FC = () => {
+   const todayCommitments = useMemo(
+     () =>
+       commitments
+-        .filter((c) => c.date === today && c.status !== 'cancelled')
++        .filter((c) => c.status !== 'cancelled' && matchesRecurrence(c.date, c.recurrence, today))
+         .sort((a, b) => a.startTime.localeCompare(b.startTime)),
+     [commitments, today]
+   );
+@@ -147,12 +145,11 @@ export const DashboardView: React.FC = () => {
+     });
+   };
+ 
+-  const handleToggleTask = async (taskId: string, currentlyCompleted: boolean) => {
++  const handleToggleTask = async (taskId: string) => {
+     if (!user) return;
+-    await updateTask(user.uid, taskId, {
+-      status: currentlyCompleted ? 'pending' : 'completed',
+-      completedAt: currentlyCompleted ? '' : new Date().toISOString(),
+-    });
++    const task = tasks.find((t) => t.id === taskId);
++    if (!task) return;
++    await updateTask(user.uid, taskId, toggleTaskUpdate(task, today));
+   };
+ 
+   return (
+@@ -339,7 +336,7 @@ export const DashboardView: React.FC = () => {
+                     <li key={task.id} className="py-3 flex items-center justify-between gap-3">
+                       <button
+                         type="button"
+-                        onClick={() => void handleToggleTask(task.id, done)}
++                        onClick={() => void handleToggleTask(task.id)}
+                         className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+                       >
+                         {done ? (
+diff --git a/src/views/MonthlyPlannerView.tsx b/src/views/MonthlyPlannerView.tsx
+index 4be36bb..934b187 100644
+--- a/src/views/MonthlyPlannerView.tsx
++++ b/src/views/MonthlyPlannerView.tsx
+@@ -16,6 +16,7 @@ import {
+   X,
+ } from 'lucide-react';
+ import { usePlanner } from '../context/PlannerContext';
++import { isTaskDoneOn, tasksInDates } from '../utils/taskOccurrences';
+ import {
+   computeFinancialSummary,
+   computeHabitMetrics,
+@@ -263,15 +264,13 @@ export const MonthlyPlannerView: React.FC = () => {
+ 
+   // Month aggregates (automatic, single source of truth)
+   const monthTasks = useMemo(() => {
+-    return tasks.filter((t) => {
+-      if (t.status === 'archived' || t.status === 'cancelled') return false;
+-      return monthDates.some((dStr) => matchesRecurrence(t.dueDate, t.recurrence, dStr));
+-    });
++    // One entry per occurrence, so a daily task counts once per day with that day's status.
++    return tasksInDates(tasks, monthDates);
+   }, [tasks, monthDates]);
+   const taskMetrics = useMemo(() => computeTaskMetrics(monthTasks, today), [monthTasks, today]);
+   const habitMetrics = useMemo(
+-    () => computeHabitMetrics(habits, habitLogs, monthDates),
+-    [habits, habitLogs, monthDates]
++    () => computeHabitMetrics(habits, habitLogs, monthDates, today),
++    [habits, habitLogs, monthDates, today]
+   );
+   const studyMetrics = useMemo(
+     () =>
+@@ -311,7 +310,7 @@ export const MonthlyPlannerView: React.FC = () => {
+         if (t.status === 'archived' || t.status === 'cancelled') continue;
+         if (matchesRecurrence(t.dueDate, t.recurrence, dStr)) {
+           total++;
+-          if (t.status === 'completed') done++;
++          if (isTaskDoneOn(t, dStr)) done++;
+         }
+       }
+       const entry = dailyEntries[dStr];
+diff --git a/src/views/SettingsView.tsx b/src/views/SettingsView.tsx
+index 840b6ac..758cecd 100644
+--- a/src/views/SettingsView.tsx
++++ b/src/views/SettingsView.tsx
+@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
+ import { Check, Download, LogOut, Plus, Save, Trash2 } from 'lucide-react';
+ import { usePlanner } from '../context/PlannerContext';
+ import { updateUserProfile } from '../services/plannerDb';
++import { getTodayStr } from '../utils/dates';
+ import { CURRENCY_OPTIONS, type SelfCareItem } from '../types/planner';
+ 
+ function downloadFile(filename: string, content: string, mime: string) {
+@@ -145,7 +146,7 @@ export const SettingsView: React.FC = () => {
+       monthlyReviews,
+     };
+     downloadFile(
+-      `folio-backup-${new Date().toISOString().slice(0, 10)}.json`,
++      `folio-backup-${getTodayStr()}.json`,
+       JSON.stringify(backup, null, 2),
+       'application/json'
+     );
+@@ -170,7 +171,7 @@ export const SettingsView: React.FC = () => {
+           .join(',')
+       );
+     downloadFile(
+-      `folio-transactions-${new Date().toISOString().slice(0, 10)}.csv`,
++      `folio-transactions-${getTodayStr()}.csv`,
+       [header.join(','), ...rows].join('\n'),
+       'text/csv;charset=utf-8'
+     );
+diff --git a/src/views/WeeklyPlannerView.tsx b/src/views/WeeklyPlannerView.tsx
+index a7b6c60..0fd156c 100644
+--- a/src/views/WeeklyPlannerView.tsx
++++ b/src/views/WeeklyPlannerView.tsx
+@@ -18,6 +18,7 @@ import {
+   YAxis,
+ } from 'recharts';
+ import { usePlanner } from '../context/PlannerContext';
++import { tasksInDates } from '../utils/taskOccurrences';
+ import {
+   computeFinancialSummary,
+   computeHabitMetrics,
+@@ -90,11 +91,11 @@ export const WeeklyPlannerView: React.FC = () => {
+ 
+   // Weekly automatic aggregations
+   const weekTasks = useMemo(
+-    () => tasks.filter((t) => t.dueDate >= bounds.weekStart && t.dueDate <= bounds.weekEnd),
++    () => tasksInDates(tasks, bounds.days),
+     [tasks, bounds]
+   );
+   const prevWeekTasks = useMemo(
+-    () => tasks.filter((t) => t.dueDate >= prevBounds.weekStart && t.dueDate <= prevBounds.weekEnd),
++    () => tasksInDates(tasks, prevBounds.days),
+     [tasks, prevBounds]
+   );
+ 
+@@ -103,8 +104,8 @@ export const WeeklyPlannerView: React.FC = () => {
+ 
+   const activeHabits = useMemo(() => habits.filter((h) => h.active), [habits]);
+   const habitMetrics = useMemo(
+-    () => computeHabitMetrics(activeHabits, habitLogs, bounds.days),
+-    [activeHabits, habitLogs, bounds.days]
++    () => computeHabitMetrics(activeHabits, habitLogs, bounds.days, today),
++    [activeHabits, habitLogs, bounds.days, today]
+   );
+ 
+   const weekStudy = useMemo(
+diff --git a/src/views/YearOverviewView.tsx b/src/views/YearOverviewView.tsx
+index 3d82a40..fa40ca8 100644
+--- a/src/views/YearOverviewView.tsx
++++ b/src/views/YearOverviewView.tsx
+@@ -1,6 +1,7 @@
+ import React, { useMemo, useState } from 'react';
+ import { ChevronLeft, ChevronRight } from 'lucide-react';
+ import { usePlanner } from '../context/PlannerContext';
++import { isRecurringTask } from '../utils/taskOccurrences';
+ import {
+   getDaysInMonth,
+   getMonthCalendarRows,
+@@ -36,7 +37,13 @@ export const YearOverviewView: React.FC = () => {
+   const dayActivity = useMemo(() => {
+     const map = new Map<string, number>();
+     for (const t of tasks) {
+-      if (t.dueDate.startsWith(`${selectedYear}-`) && t.status !== 'archived' && t.status !== 'cancelled') {
++      if (t.status === 'archived' || t.status === 'cancelled') continue;
++      if (isRecurringTask(t)) {
++        // Shade the days this recurring task was actually done.
++        for (const d of t.completedDates || []) {
++          if (d.startsWith(`${selectedYear}-`)) map.set(d, (map.get(d) || 0) + 1);
++        }
++      } else if (t.dueDate.startsWith(`${selectedYear}-`)) {
+         map.set(t.dueDate, (map.get(t.dueDate) || 0) + 1);
+       }
+     }

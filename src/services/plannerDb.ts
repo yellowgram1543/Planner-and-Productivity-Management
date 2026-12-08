@@ -181,6 +181,7 @@ export async function createTask(
       carriedOverCount: input.carriedOverCount ?? 0,
       completedAt: '',
       recurrence: input.recurrence || 'none',
+      completedDates: [],
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -209,6 +210,7 @@ export async function updateTask(
       | 'carriedOverCount'
       | 'completedAt'
       | 'recurrence'
+      | 'completedDates'
     >
   >
 ): Promise<void> {
@@ -230,6 +232,11 @@ export async function updateTask(
     if (updates.carriedOverCount !== undefined) payload.carriedOverCount = Math.min(100, Math.max(0, updates.carriedOverCount));
     if (updates.completedAt !== undefined) payload.completedAt = clip(updates.completedAt, 40);
     if (updates.recurrence !== undefined) payload.recurrence = updates.recurrence;
+    if (updates.completedDates !== undefined) {
+      payload.completedDates = updates.completedDates
+        .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+        .slice(-400);
+    }
     await updateDoc(doc(db, path), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);

@@ -85,8 +85,8 @@ service cloud.firestore {
       ])
       && data.keys().hasOnly([
         'userId', 'title', 'description', 'dueDate', 'originalDueDate', 'priority', 'status',
-        'estimatedMinutes', 'energyLevel', 'quadrant', 'category', 'parentTaskId',
-        'carriedOverCount', 'completedAt', 'recurrence', 'createdAt', 'updatedAt'
+        'estimatedMinutes', 'energyLevel', 'quadrant', 'category', 'pillar', 'parentTaskId',
+        'carriedOverCount', 'completedAt', 'recurrence', 'completedDates', 'createdAt', 'updatedAt'
       ])
       && data.userId == userId
       && isValidId(data.userId)
@@ -104,6 +104,8 @@ service cloud.firestore {
       && (!('carriedOverCount' in data) || (data.carriedOverCount is number && data.carriedOverCount >= 0 && data.carriedOverCount <= 100))
       && isOptionalString(data, 'completedAt', 40)
       && (!('recurrence' in data) || data.recurrence in ['none', 'daily', 'weekly', 'monthly', 'yearly'])
+      && isOptionalString(data, 'pillar', 60)
+      && (!('completedDates' in data) || (data.completedDates is list && data.completedDates.size() <= 400))
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
     }
@@ -335,11 +337,12 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (
             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedAt', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['completedDates', 'updatedAt'])
             || incoming().diff(existing()).affectedKeys().hasOnly(['dueDate', 'carriedOverCount', 'status', 'updatedAt'])
             || incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'description', 'dueDate', 'priority', 'status',
-              'estimatedMinutes', 'energyLevel', 'quadrant', 'category',
-              'carriedOverCount', 'completedAt', 'updatedAt'
+              'estimatedMinutes', 'energyLevel', 'quadrant', 'category', 'pillar',
+              'carriedOverCount', 'completedAt', 'recurrence', 'completedDates', 'updatedAt'
             ])
           );
         allow delete: if isVerifiedOwner(userId) && isValidId(taskId);

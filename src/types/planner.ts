@@ -56,6 +56,8 @@ export interface Task {
   carriedOverCount: number;
   completedAt: string;
   recurrence?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+  /** Recurring tasks only: the dates (YYYY-MM-DD) on which that day's occurrence was completed. */
+  completedDates?: string[];
   createdAt?: unknown;
   updatedAt?: unknown;
 }
