@@ -21,7 +21,7 @@ service cloud.firestore {
     }
 
     function isVerifiedOwner(userId) {
-      return isVerified() && request.auth.uid == userId;
+      return isOwner(userId);
     }
 
     function isValidId(id) {

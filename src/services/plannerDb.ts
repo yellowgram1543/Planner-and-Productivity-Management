@@ -164,7 +164,8 @@ export async function createTask(
   try {
     const estimatedMinutes = Math.min(1440, Math.max(1, Math.round(Number(input.estimatedMinutes) || 30)));
     const quadrant = input.quadrant || classifyTaskQuadrant(estimatedMinutes, input.energyLevel);
-    const ref = await addDoc(collection(db, path), {
+    const docRef = doc(collection(db, path));
+    await setDoc(docRef, {
       userId: uid,
       title: clip(input.title, 200),
       description: clipKeepSpaces(input.description, 1000),
@@ -185,7 +186,7 @@ export async function createTask(
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    return ref.id;
+    return docRef.id;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
